@@ -1,0 +1,1817 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="HARUCHIYO" />
+  <meta name="theme-color" content="#0e0e11" />
+  <title>ARCHIVE // HARUCHIYO</title>
+  <style>
+    :root {
+      --bg: #0e0e11; --surface: #17171c; --surface-2: #212129; --surface-3: #2a2a34;
+      --border: #2b2b36; --text: #ececf1; --dim: #8f8fa0;
+      --accent: #d47a96; --accent-soft: rgba(212, 122, 150, 0.16);
+      --danger: #e55365; --radius: 15px;
+      --top: env(safe-area-inset-top, 0px); --bot: env(safe-area-inset-bottom, 0px);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; height: 100dvh; background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
+      overflow: hidden; -webkit-font-smoothing: antialiased;
+    }
+    .app { display: flex; flex-direction: column; height: 100dvh; max-width: 720px; margin: 0 auto; background: var(--bg); position: relative; }
+
+    /* Header */
+    .header {
+      padding: calc(var(--top) + 9px) 12px 9px; display: flex; align-items: center; justify-content: space-between;
+      background: rgba(14,14,17,0.94); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border); z-index: 20; flex-shrink: 0;
+    }
+    .h-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .h-btn {
+      width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); font-size: 15px;
+      display: flex; align-items: center; justify-content: center; cursor: pointer; position: relative; flex-shrink: 0;
+    }
+    .h-btn:active { transform: scale(0.93); background: var(--surface-2); }
+    .h-btn.active { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .red-dot {
+      position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%;
+      background: #ff4769; box-shadow: 0 0 6px #ff4769; display: none;
+    }
+    .red-dot.on { display: block; }
+    .avatar {
+      width: 36px; height: 36px; border-radius: 50%; border: 1px solid #3c3540;
+      background: linear-gradient(135deg, #2b232a, #16141a); color: #e2b8c6;
+      display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px;
+      overflow: hidden; flex-shrink: 0; cursor: pointer;
+    }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .h-title { min-width: 0; }
+    .h-name { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .h-tl { font-size: 11.5px; color: var(--accent); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .h-actions { display: flex; gap: 5px; flex-shrink: 0; }
+
+    /* Mode Tabs */
+    .mode-tabs {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+      padding: 6px 12px; background: #121216; border-bottom: 1px solid var(--border); flex-shrink: 0;
+    }
+    .mode-tab {
+      background: transparent; border: 1px solid transparent; color: var(--dim);
+      padding: 7px 4px; border-radius: 9px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .mode-tab.active { background: var(--surface-2); border-color: #363644; color: var(--text); }
+
+    .api-bar {
+      background: var(--accent-soft); border-bottom: 1px solid rgba(212,122,150,0.35);
+      color: #f3c4d3; padding: 8px 12px; font-size: 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0;
+    }
+    .api-bar.hidden { display: none; }
+    .api-bar button { background: var(--accent); color: #160c10; border: none; padding: 5px 10px; border-radius: 7px; font-size: 11.5px; font-weight: 700; cursor: pointer; }
+
+    /* Views */
+    .view { flex: 1; display: none; flex-direction: column; min-height: 0; overflow: hidden; }
+    .view.active { display: flex; }
+
+    /* ===== 1. CHAT VIEW (Clean Readable Dark Mode) ===== */
+    .scroll-area {
+      flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+      padding: 14px 12px 22px; display: flex; flex-direction: column; gap: 13px;
+    }
+    .sys-note { text-align: center; font-size: 11.5px; color: var(--dim); letter-spacing: 0.3px; }
+    .msg-row { display: flex; flex-direction: column; width: 100%; }
+    .msg-row.user { align-items: flex-end; }
+    .msg-row.ai { align-items: stretch; }
+    .user-bubble {
+      max-width: 85%; background: #26232e; border: 1px solid #3c3447; color: #f4f1f7;
+      padding: 10px 14px; border-radius: 15px 15px 4px 15px; font-size: 14.8px; line-height: 1.62;
+      white-space: pre-wrap; word-break: break-word;
+    }
+    .user-bubble em { color: #d9b6c5; }
+    .ai-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px 15px 11px; font-size: 15px; line-height: 1.8; color: var(--text);
+      word-break: keep-all; overflow-wrap: break-word;
+    }
+    .ai-body p { margin: 0 0 11px 0; }
+    .ai-body p:last-child { margin-bottom: 0; }
+    .ai-body .spk { color: #e29ab1; font-weight: 700; }
+    .ai-body .dlg { color: #ffffff; }
+    .inline-img { margin: 11px 0; border-radius: 11px; overflow: hidden; border: 1px solid #2e2e3a; background: #101014; }
+    .inline-img img { display: block; width: 100%; max-height: 360px; object-fit: cover; cursor: pointer; }
+    .mind-wrap { margin-top: 10px; }
+    .mind-toggle {
+      background: #1d1b22; border: 1px solid #322c3b; color: #c79eb0;
+      font-size: 11.5px; padding: 4px 9px; border-radius: 7px; cursor: pointer;
+    }
+    .mind-box {
+      display: none; margin-top: 7px; padding: 9px 11px; border-radius: 9px;
+      background: #121116; border-left: 2px solid var(--accent); color: #c8bec6;
+      font-size: 13px; line-height: 1.6; white-space: pre-wrap;
+    }
+    .mind-box.open { display: block; }
+    .card-bar {
+      display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+      margin-top: 10px; padding-top: 8px; border-top: 1px solid #23232c;
+    }
+    .mini-btn {
+      background: none; border: none; color: var(--dim); font-size: 12px;
+      padding: 4px 7px; border-radius: 6px; cursor: pointer;
+    }
+    .mini-btn:active { background: var(--surface-2); color: var(--text); }
+
+    /* Dynamic Opening Generator Card */
+    .opening-card {
+      background: var(--surface); border: 1px solid #342c36; border-radius: 16px;
+      padding: 18px 15px; display: flex; flex-direction: column; gap: 11px; margin: 12px 0;
+    }
+    .opening-title { font-size: 15px; font-weight: 700; color: #f0d0db; font-family: ui-monospace, Menlo, monospace; }
+    .inherit-list { display: flex; flex-direction: column; gap: 6px; background: #111116; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+    .inherit-item { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; color: #cfc9d4; gap: 8px; }
+    .inherit-item label { display: flex; align-items: center; gap: 7px; cursor: pointer; }
+    .status-tag { font-size: 10.5px; padding: 2px 6px; border-radius: 6px; background: #22222c; color: var(--dim); }
+    .status-tag.ok { background: rgba(74, 222, 128, 0.14); color: #86efac; }
+
+    /* Composer */
+    .composer-wrap { padding: 7px 10px calc(var(--bot) + 9px); background: var(--bg); border-top: 1px solid #1d1d24; flex-shrink: 0; }
+    .composer-box {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+      padding: 8px 9px 7px 11px; display: flex; flex-direction: column; gap: 7px;
+    }
+    .input-row { display: flex; align-items: flex-end; gap: 6px; }
+    .star-btn { background: none; border: none; color: var(--dim); font-size: 18px; font-weight: 700; padding: 3px 5px; cursor: pointer; }
+    .txt-in {
+      flex: 1; background: transparent; border: none; outline: none; color: var(--text);
+      font-size: 14.8px; line-height: 1.45; max-height: 115px; resize: none; font-family: inherit; padding: 2px 0;
+    }
+    .txt-in::placeholder { color: #676778; }
+    .comp-tools { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .comp-left, .comp-right { display: flex; align-items: center; gap: 5px; min-width: 0; }
+    .pill {
+      background: var(--surface-2); border: 1px solid #32323f; color: #d5d5e0;
+      padding: 5px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .model-select-inline {
+      background: #1f1c24; border: 1px solid #3b3140; color: #e8c7d4;
+      padding: 5px 8px; border-radius: 999px; font-size: 11.2px; font-weight: 600;
+      max-width: 138px; outline: none; cursor: pointer; font-family: inherit;
+    }
+    .send-btn {
+      width: 33px; height: 33px; border-radius: 50%; border: none; background: var(--accent);
+      color: #160c10; font-size: 14px; font-weight: 800; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+    }
+    .send-btn:disabled { opacity: 0.4; }
+
+    /* ===== 2. EPISODE VIEW (Clean Dark Novel Studio) ===== */
+    .ep-controls {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 13px; display: flex; flex-direction: column; gap: 9px;
+    }
+    .ep-row { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .ep-select, .ep-input {
+      width: 100%; background: #0f0f14; border: 1px solid #2e2e3a; color: var(--text);
+      border-radius: 10px; padding: 9px 10px; font-size: 13.5px; font-family: inherit; outline: none;
+    }
+    .ep-output {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 15px;
+      padding: 16px 15px; font-size: 15px; line-height: 1.85; white-space: pre-wrap; word-break: keep-all;
+    }
+    .shelf-item {
+      background: #141419; border: 1px solid var(--border); border-radius: 11px;
+      padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer;
+    }
+    .shelf-item b { font-size: 13.5px; display: block; color: #ece6ed; }
+    .shelf-item small { font-size: 11px; color: var(--dim); }
+
+    /* ===== 3. MESSENGER VIEW (Era-Accurate Retro Themes!) ===== */
+    .msg-shell { flex: 1; display: flex; flex-direction: column; min-height: 0; position: relative; background-size: cover; background-position: center; }
+    .msg-topbar {
+      padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 12px; flex-shrink: 0; z-index: 2;
+    }
+    .msg-feed { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 12px 18px; display: flex; flex-direction: column; gap: 10px; }
+    .msg-toolbar {
+      display: flex; align-items: center; gap: 5px; padding: 6px 10px; overflow-x: auto; flex-shrink: 0;
+    }
+    .msg-footer { padding: 7px 10px calc(var(--bot) + 9px); display: flex; align-items: flex-end; gap: 7px; flex-shrink: 0; }
+    .msg-footer textarea { flex: 1; border-radius: 14px; padding: 9px 12px; font-size: 14.5px; max-height: 95px; resize: none; outline: none; font-family: inherit; }
+
+    /* ERA A: 2000 Neighbor Notebook (교환노트) */
+    .era-note {
+      background-color: #f3ede0;
+      background-image:
+        linear-gradient(90deg, transparent 34px, rgba(208, 120, 120, 0.35) 34px, rgba(208, 120, 120, 0.35) 35px, transparent 35px),
+        repeating-linear-gradient(0deg, transparent, transparent 27px, rgba(130, 120, 105, 0.22) 28px);
+      color: #2b2520;
+    }
+    .era-note .msg-topbar {
+      background: rgba(235, 226, 208, 0.94); border-bottom: 1px dashed #b9ab94; color: #54473a;
+      font-family: Georgia, "Apple SD Gothic Neo", serif;
+    }
+    .era-note .m-item { max-width: 88%; padding: 10px 13px; border-radius: 4px; font-size: 14.5px; line-height: 1.75; box-shadow: 0 2px 6px rgba(60,45,30,0.08); }
+    .era-note .m-item.ai { align-self: flex-start; background: rgba(255, 253, 248, 0.94); border-left: 3px solid #c98a9a; color: #2b2421; }
+    .era-note .m-item.user { align-self: flex-end; background: rgba(232, 241, 245, 0.94); border-right: 3px solid #7aa6b8; color: #222b30; }
+    .era-note .m-meta { font-size: 10.5px; color: #7c6f61; margin-top: 4px; }
+    .era-note .msg-toolbar { background: rgba(235, 226, 208, 0.9); border-top: 1px dashed #c4b7a0; }
+    .era-note .msg-toolbar button { background: #fbf8f1; border: 1px solid #bfb39c; color: #463c32; padding: 5px 9px; border-radius: 6px; font-size: 11.5px; cursor: pointer; white-space: nowrap; }
+    .era-note .msg-footer { background: #e8dfd0; border-top: 1px solid #c9bca5; }
+    .era-note .msg-footer textarea { background: #fffdf8; border: 1px solid #bfb39c; color: #2b2520; }
+
+    /* ERA B: 2005/2008 Japanese Flip Phone Garakei (i-mode 메일) */
+    .era-garakei {
+      background-color: #d7dfd5;
+      background-image:
+        linear-gradient(rgba(25, 40, 25, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(25, 40, 25, 0.05) 1px, transparent 1px);
+      background-size: 4px 4px;
+      color: #1b241d;
+      font-family: ui-monospace, "Apple SD Gothic Neo", Menlo, monospace;
+    }
+    .era-garakei .msg-topbar {
+      background: #232b26; color: #c7e2c7; border-bottom: 2px solid #4d5e52;
+      font-size: 11.5px; letter-spacing: 0.4px;
+    }
+    .era-garakei .m-item {
+      width: 100%; padding: 9px 11px; border: 1px solid #6b7d6f; background: rgba(242, 247, 240, 0.92);
+      font-size: 13.5px; line-height: 1.6;
+    }
+    .era-garakei .m-item.ai { border-left: 4px solid #3a4f41; }
+    .era-garakei .m-item.user { border-right: 4px solid #6d5563; background: rgba(236, 232, 238, 0.92); }
+    .era-garakei .mail-head {
+      font-size: 11px; color: #425447; border-bottom: 1px dotted #8fa193; padding-bottom: 4px; margin-bottom: 6px;
+      display: flex; justify-content: space-between;
+    }
+    .era-garakei .m-meta { font-size: 10px; color: #526356; margin-top: 5px; text-align: right; }
+    .era-garakei .msg-toolbar { background: #2c352f; border-top: 1px solid #4d5e52; }
+    .era-garakei .msg-toolbar button { background: #1d2420; border: 1px solid #596b5e; color: #d1e8d3; padding: 5px 9px; border-radius: 4px; font-size: 11px; cursor: pointer; white-space: nowrap; }
+    .era-garakei .msg-footer { background: #222925; border-top: 1px solid #445247; }
+    .era-garakei .msg-footer textarea { background: #eef4ec; border: 2px inset #5e7063; color: #19221b; border-radius: 4px; }
+
+    /* ERA C: 2017/2018 Modern Japanese LINE */
+    .era-line { background-color: #1f2733; color: #f0f4f8; }
+    .era-line .msg-topbar {
+      background: rgba(20, 26, 36, 0.94); border-bottom: 1px solid #2d384a; color: #e2e8f0;
+    }
+    .era-line .line-row { display: flex; align-items: flex-end; gap: 7px; max-width: 100%; }
+    .era-line .line-row.user { justify-content: flex-end; }
+    .era-line .line-av { width: 34px; height: 34px; border-radius: 50%; overflow: hidden; background: #2d2633; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #e5b8c7; flex-shrink: 0; align-self: flex-start; }
+    .era-line .line-av img { width: 100%; height: 100%; object-fit: cover; }
+    .era-line .line-col { display: flex; flex-direction: column; gap: 4px; max-width: 74%; }
+    .era-line .line-name { font-size: 11px; color: #a7b6cc; margin-left: 3px; }
+    .era-line .line-bub {
+      padding: 9px 12px; border-radius: 16px; font-size: 14.3px; line-height: 1.5; word-break: break-word; white-space: pre-wrap;
+    }
+    .era-line .line-row.ai .line-bub { background: #2d3646; color: #f1f5f9; border-top-left-radius: 4px; }
+    .era-line .line-row.user .line-bub { background: #74d962; color: #102010; border-top-right-radius: 4px; font-weight: 500; }
+    .era-line .line-meta { font-size: 10px; color: #8da0ba; line-height: 1.25; white-space: nowrap; }
+    .era-line .line-row.user .line-meta { text-align: right; }
+    .era-line .msg-toolbar { background: #161d28; border-top: 1px solid #283244; }
+    .era-line .msg-toolbar button { background: #232d3d; border: 1px solid #344259; color: #d5e0f0; padding: 5px 10px; border-radius: 999px; font-size: 11.5px; cursor: pointer; white-space: nowrap; }
+    .era-line .msg-footer { background: #141a24; border-top: 1px solid #263040; }
+    .era-line .msg-footer textarea { background: #222b3a; border: 1px solid #323f54; color: #f1f5f9; }
+
+    /* ===== SIDEBAR DRAWER (Minimal Retro Japanese Archive) ===== */
+    .drawer-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.68); backdrop-filter: blur(3px); z-index: 60; display: none; }
+    .drawer-bg.open { display: block; }
+    .drawer {
+      position: fixed; top: 0; left: 0; bottom: 0; width: 286px; max-width: 84vw;
+      background: #121216; border-right: 1px solid #2e2932; z-index: 65;
+      transform: translateX(-102%); transition: transform 0.24s ease;
+      display: flex; flex-direction: column; padding: calc(var(--top) + 14px) 14px calc(var(--bot) + 14px);
+      font-family: ui-monospace, "Apple SD Gothic Neo", Menlo, monospace;
+    }
+    .drawer.open { transform: translateX(0); }
+    .d-head { border-bottom: 1px solid #2d2832; padding-bottom: 12px; margin-bottom: 12px; }
+    .d-head h1 { margin: 0; font-size: 14px; letter-spacing: 1.2px; color: #f0d6df; }
+    .d-head p { margin: 4px 0 0; font-size: 11px; color: var(--dim); }
+    .d-scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    .d-sec { font-size: 11px; color: #9c7d8a; margin: 12px 0 6px; letter-spacing: 0.6px; }
+    .tl-item {
+      width: 100%; background: transparent; border: 1px solid transparent; color: #d8d4dc;
+      padding: 9px 10px; border-radius: 9px; text-align: left; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; margin-bottom: 3px;
+      font-family: inherit; font-size: 13.5px;
+    }
+    .tl-item.active { background: #1e1920; border-color: rgba(212,122,150,0.5); color: #fff; }
+    .tl-item .tl-sub { font-size: 10.5px; color: #8c8291; margin-left: 6px; }
+    .tl-item .tl-mem { font-size: 10px; color: #7cd69b; }
+    .tl-indent { padding-left: 18px; position: relative; }
+    .tl-indent::before { content: "└"; position: absolute; left: 6px; color: #4a4350; font-size: 11px; }
+    .d-btn {
+      width: 100%; padding: 9px 10px; border-radius: 9px; border: 1px solid #322c38;
+      background: #1a1820; color: #e2cfd8; font-size: 12px; font-weight: 600; cursor: pointer;
+      margin-top: 6px; font-family: inherit; text-align: left;
+    }
+    .d-btn:active { background: #26222e; }
+
+    /* Modals */
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(4px); display: none; align-items: flex-end; justify-content: center; z-index: 80; }
+    .modal-bg.open { display: flex; }
+    .sheet {
+      width: 100%; max-width: 720px; max-height: 89dvh; background: #15151a;
+      border-top: 1px solid #312c36; border-radius: 20px 20px 0 0;
+      display: flex; flex-direction: column; padding-bottom: calc(var(--bot) + 12px); overflow: hidden;
+    }
+    .sheet-head { padding: 14px 16px 11px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+    .sheet-head h2 { margin: 0; font-size: 15.5px; font-weight: 700; }
+    .x-btn { background: var(--surface-2); border: none; color: var(--text); width: 29px; height: 29px; border-radius: 50%; cursor: pointer; }
+    .sheet-body { padding: 15px 16px; overflow-y: auto; -webkit-overflow-scrolling: touch; flex: 1; }
+    .field { margin-bottom: 13px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: #c4bec9; margin-bottom: 5px; }
+    .field input, .field select, .field textarea {
+      width: 100%; background: #0d0d11; border: 1px solid #2e2e3a; color: var(--text);
+      border-radius: 10px; padding: 10px 11px; font-size: 13.8px; font-family: inherit; outline: none;
+    }
+    .hint { font-size: 11.3px; color: var(--dim); margin-top: 4px; line-height: 1.45; }
+    .btn-main { width: 100%; padding: 11px; border: none; border-radius: 11px; background: var(--accent); color: #160c10; font-size: 14px; font-weight: 800; cursor: pointer; }
+    .btn-sub { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface-2); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; }
+    .btn-red { width: 100%; padding: 10px; border: 1px solid rgba(229,83,101,0.45); border-radius: 11px; background: rgba(229,83,101,0.12); color: #fca5a5; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    /* Photo Manager */
+    .p-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; margin-top: 10px; }
+    .p-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+    .p-thumb { height: 104px; background: #0e0e13; display: flex; align-items: center; justify-content: center; color: #646476; font-size: 12px; cursor: pointer; position: relative; overflow: hidden; }
+    .p-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .p-ok { position: absolute; top: 5px; right: 5px; background: rgba(124,214,155,0.92); color: #0b2615; font-size: 9.5px; font-weight: 800; padding: 2px 5px; border-radius: 999px; }
+    .p-meta { padding: 7px 8px; }
+    .p-tag { font-size: 12.5px; font-weight: 700; }
+    .p-desc { font-size: 10.8px; color: var(--dim); margin-top: 2px; }
+    .p-btns { display: flex; gap: 4px; margin-top: 6px; }
+    .p-btns button { flex: 1; padding: 5px; border-radius: 7px; border: 1px solid #30303c; background: var(--surface-2); color: var(--text); font-size: 11px; cursor: pointer; }
+
+    /* Diary & Voicemail */
+    .diary-entry { background: #101015; border: 1px solid #2d2730; border-left: 3px solid var(--accent); border-radius: 10px; padding: 12px 13px; margin-bottom: 10px; }
+    .diary-entry h4 { margin: 0 0 6px; font-size: 13.5px; color: #f2cad8; display: flex; justify-content: space-between; }
+    .diary-entry p { margin: 0; font-size: 13.8px; line-height: 1.75; color: #dedae2; white-space: pre-wrap; }
+    .vm-card { background: #101016; border: 1px solid #2e2a36; border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+    .vm-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #d8a5b7; font-family: ui-monospace, Menlo, monospace; margin-bottom: 8px; }
+    .vm-text { font-size: 13.8px; line-height: 1.7; color: #e8e4ec; min-height: 36px; white-space: pre-wrap; }
+
+    /* Typing & Lightbox & Toast */
+    .typing { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; font-size: 13px; color: var(--dim); }
+    .lightbox { position: fixed; inset: 0; background: rgba(0,0,0,0.92); display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
+    .lightbox.open { display: flex; }
+    .lightbox img { max-width: 100%; max-height: 88dvh; border-radius: 10px; }
+    .toast {
+      position: fixed; top: calc(var(--top) + 56px); left: 50%; transform: translateX(-50%);
+      background: #251e25; border: 1px solid rgba(212,122,150,0.55); color: #fceef3;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600;
+      z-index: 120; opacity: 0; pointer-events: none; transition: opacity 0.22s;
+      max-width: 90vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="h-left">
+        <button class="h-btn" id="btnMenu" title="시간선 목록">≡</button>
+        <div class="avatar" id="headerAvatar" title="사진 관리">春</div>
+        <div class="h-title">
+          <div class="h-name">산즈 하루치요</div>
+          <div class="h-tl" id="headerTl">◈ 2000 ─</div>
+        </div>
+      </div>
+      <div class="h-actions">
+        <button class="h-btn" id="btnRain" title="빗소리 ASMR">♪</button>
+        <button class="h-btn" id="btnDiary" title="산즈의 비밀 일기장">❖<span class="red-dot" id="diaryDot"></span></button>
+        <button class="h-btn" id="btnPhotos" title="프사·표정 사진 관리">▣</button>
+        <button class="h-btn" id="btnSettings" title="설정">⚙</button>
+      </div>
+    </header>
+
+    <nav class="mode-tabs">
+      <button class="mode-tab active" data-tab="chat">▷ 챗봇</button>
+      <button class="mode-tab" data-tab="episode">▷ 에피소드</button>
+      <button class="mode-tab" data-tab="msg">✉ 메시지</button>
+    </nav>
+
+    <div class="api-bar hidden" id="apiBar">
+      <span>무료 Gemini API 키를 입력하면 바로 시작할 수 있어요.</span>
+      <button id="btnBarKey">키 입력</button>
+    </div>
+
+    <!-- 1. CHAT VIEW -->
+    <section class="view active" id="view-chat">
+      <div class="scroll-area" id="chatList"></div>
+      <div class="composer-wrap">
+        <div class="composer-box">
+          <div class="input-row">
+            <button class="star-btn" id="btnStar">*</button>
+            <textarea class="txt-in" id="chatInput" rows="1" placeholder="대사나 *행동*을 입력하세요…"></textarea>
+          </div>
+          <div class="comp-tools">
+            <div class="comp-left">
+              <button class="pill" id="btnSkip">⌛ 타임스킵</button>
+              <button class="pill" id="btnStyleCycle">✦ 담백</button>
+            </div>
+            <div class="comp-right">
+              <select class="model-select-inline" id="quickModelChat" title="모델 즉시 변경"></select>
+              <button class="send-btn" id="btnChatSend">➤</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. EPISODE VIEW -->
+    <section class="view" id="view-episode">
+      <div class="scroll-area" id="epArea">
+        <div class="ep-controls">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:13px;font-weight:700;color:#eed3dc;">◈ 에피소드 연성실</span>
+            <select class="model-select-inline" id="quickModelEp"></select>
+          </div>
+          <textarea class="ep-input" id="epPrompt" rows="3" placeholder="상황·소재·분위기를 적어주세요. (예: 비 오는 밤, 우산 없이 서 있는 하루치요와 우연히 마주침)"></textarea>
+          <div class="ep-row">
+            <select class="ep-select" id="epLen">
+              <option value="short">짧은 썰 (약 700자)</option>
+              <option value="mid" selected>중편 에피소드 (약 1600자)</option>
+              <option value="long">장편 1화 (약 3000자+)</option>
+            </select>
+            <select class="ep-select" id="epPov">
+              <option value="3rd">3인칭 소설 시점</option>
+              <option value="sanzu1st">산즈 1인칭 시점</option>
+            </select>
+          </div>
+          <div class="grid-2">
+            <button class="btn-sub" id="btnIdea">✦ 소재 추천받기</button>
+            <button class="btn-main" id="btnGenEp">▷ 에피소드 생성</button>
+          </div>
+        </div>
+        <div id="epResultWrap"></div>
+        <div style="font-size:12.5px;font-weight:700;color:var(--dim);margin-top:4px;">▣ 이 시간선의 저장된 책장</div>
+        <div id="epShelf" style="display:flex;flex-direction:column;gap:7px;"></div>
+      </div>
+    </section>
+
+    <!-- 3. MESSENGER VIEW (Era-accurate Retro!) -->
+    <section class="view" id="view-msg">
+      <div class="msg-shell era-note" id="msgShell">
+        <div class="msg-topbar" id="msgTopbar"></div>
+        <div class="msg-feed" id="msgFeed"></div>
+        <div class="msg-toolbar">
+          <button id="btnFirstMsg">✉ 선톡 받기</button>
+          <button id="btnVoicemail">℡ 음성사서함</button>
+          <button id="btnMsgRegen">↻ 다시생성</button>
+          <button id="btnMsgUndo">◁ 되돌리기</button>
+          <select class="model-select-inline" id="quickModelMsg" style="margin-left:auto;"></select>
+        </div>
+        <div class="msg-footer">
+          <textarea id="msgInput" rows="1" placeholder="메시지를 입력하세요…"></textarea>
+          <button class="send-btn" id="btnMsgSend">➤</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- SIDEBAR DRAWER -->
+  <div class="drawer-bg" id="drawerBg"></div>
+  <aside class="drawer" id="drawer">
+    <div class="d-head">
+      <h1>ARCHIVE // HARUCHIYO</h1>
+      <p>── 記憶の分岐点 ──</p>
+    </div>
+    <div class="d-scroll" id="drawerList"></div>
+    <div style="border-top:1px solid #2c2731;padding-top:10px;margin-top:8px;">
+      <button class="d-btn" id="btnLockMemory">❖ 현재 시간선 기억 확정 (하위 반영)</button>
+      <button class="d-btn" id="btnForkTl">✦ 여기서 갈림길 복사 (IF 분기)</button>
+      <button class="d-btn" id="btnAddTl">＋ 신규 시간선 추가</button>
+    </div>
+  </aside>
+
+  <!-- Hidden File Inputs -->
+  <input type="file" id="photoFileIn" accept="image/*" style="display:none" />
+  <input type="file" id="importFileIn" accept="application/json" style="display:none" />
+
+  <!-- SETTINGS MODAL -->
+  <div class="modal-bg" id="modalSettings">
+    <div class="sheet">
+      <div class="sheet-head"><h2>⚙ 설정 · API · 드림주</h2><button class="x-btn" data-close="modalSettings">✕</button></div>
+      <div class="sheet-body">
+        <div class="field">
+          <label>Google Gemini API 키 (기본 · 무료 가능)</label>
+          <input type="password" id="setGeminiKey" placeholder="AIzaSy…" autocomplete="off" />
+          <div style="margin-top:7px;"><button class="btn-sub" id="btnFetchModels">↻ 내 Gemini API 키에서 사용 가능한 모델 전부 불러오기</button></div>
+        </div>
+        <div class="field">
+          <label>OpenRouter API 키 (선택 · Claude / GPT / DeepSeek 사용 시)</label>
+          <input type="password" id="setOrKey" placeholder="sk-or-v1-… (비워두면 Gemini 사용)" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label>직접 모델 ID 추가 (선택)</label>
+          <input type="text" id="setCustomModel" placeholder="예: gemini-4-neon 또는 anthropic/claude-sonnet-5.6" />
+          <div class="hint">입력해 두면 채팅창 모델 선택 목록 맨 위에 바로 추가됩니다.</div>
+        </div>
+        <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
+        <div class="grid-2">
+          <div class="field"><label>드림주 한국 이름</label><input type="text" id="setKrName" value="유희수" /></div>
+          <div class="field"><label>일본 이름 (통명)</label><input type="text" id="setJpName" value="히스이" /></div>
+        </div>
+        <div class="field">
+          <label>산즈가 부르는 호칭</label>
+          <input type="text" id="setHonorific" value="누나" />
+        </div>
+        <div class="field">
+          <label>드림주 성인 설정 · 직업 · 성격 (나중에 언제든 자유롭게 작성!)</label>
+          <textarea id="setAdultPersona" rows="3" placeholder="예: 차분하고 무덤덤한 2살 연상 누나. 성인이 된 후엔 야근 잦은 도쿄 직장인…"></textarea>
+        </div>
+        <div class="field">
+          <label>원작 인물 카메오 등장 (타케오미 · 센주 · 마이키 · 무토 · 범천 간부)</label>
+          <select id="setCameo"><option value="on">ON (상황에 맞게 자연스럽게 등장)</option><option value="off">OFF (산즈와 둘만의 서사에 집중)</option></select>
+        </div>
+        <div class="field">
+          <label>현재 시간선 확정 기억 (직접 수정 가능)</label>
+          <textarea id="setTlMemory" rows="3" placeholder="사이드바의 [기억 확정]을 누르거나 직접 적으면 다음 시간선에 자동 반영됩니다."></textarea>
+        </div>
+        <button class="btn-main" id="btnSaveSettings">설정 저장</button>
+        <div class="grid-2" style="margin-top:10px;">
+          <button class="btn-sub" id="btnExport">▣ 전체 백업 저장</button>
+          <button class="btn-sub" id="btnImport">▣ 백업 불러오기</button>
+        </div>
+        <div style="margin-top:9px;"><button class="btn-red" id="btnResetCurTl">↻ 현재 시간선 대화 초기화</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PHOTO MANAGER MODAL -->
+  <div class="modal-bg" id="modalPhotos">
+    <div class="sheet">
+      <div class="sheet-head"><h2 id="photoModalTitle">▣ 사진 관리</h2><button class="x-btn" data-close="modalPhotos">✕</button></div>
+      <div class="sheet-body">
+        <div class="hint" style="margin-bottom:10px;">현재 선택된 시간선 전용 사진 설정입니다. 사진은 오직 내 아이폰 내부에만 저장됩니다.</div>
+        <div class="p-grid" id="corePhotoGrid"></div>
+        <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
+        <div style="font-size:13px;font-weight:700;color:#eed3dc;margin-bottom:8px;">◈ 이 시간선의 산즈 표정 · 장면 사진</div>
+        <div class="grid-2" style="margin-bottom:8px;">
+          <input type="text" class="ep-input" id="newExprTag" placeholder="키워드 (예: 웃음, 흉터)" />
+          <input type="text" class="ep-input" id="newExprDesc" placeholder="언제 띄울지 설명" />
+        </div>
+        <button class="btn-sub" id="btnAddExpr">＋ 표정 칸 추가하기</button>
+        <div class="p-grid" id="exprPhotoGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DIARY MODAL -->
+  <div class="modal-bg" id="modalDiary">
+    <div class="sheet">
+      <div class="sheet-head"><h2>❖ 하루치요의 비밀 일기장</h2><button class="x-btn" data-close="modalDiary">✕</button></div>
+      <div class="sheet-body">
+        <div class="hint" style="margin-bottom:10px;">대화 중 큰 사건이나 심경 변화가 생기면 산즈가 몰래 일기를 남깁니다.</div>
+        <button class="btn-sub" id="btnManualDiary" style="margin-bottom:12px;">✦ 지금 시점의 일기 몰래 훔쳐보기</button>
+        <div id="diaryList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VOICEMAIL MODAL -->
+  <div class="modal-bg" id="modalVm">
+    <div class="sheet">
+      <div class="sheet-head"><h2>℡ 부재중 · 음성사서함</h2><button class="x-btn" data-close="modalVm">✕</button></div>
+      <div class="sheet-body">
+        <button class="btn-main" id="btnNewVm" style="margin-bottom:12px;">℡ 새 부재중 음성메시지 수신하기</button>
+        <div id="vmList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PHOTOCARD MODAL -->
+  <div class="modal-bg" id="modalCard">
+    <div class="sheet">
+      <div class="sheet-head"><h2>▣ 명대사 레트로 포토카드</h2><button class="x-btn" data-close="modalCard">✕</button></div>
+      <div class="sheet-body">
+        <div class="field"><label>카드에 새길 문장 (원하는 대사만 남기세요)</label><textarea id="cardQuoteIn" rows="3"></textarea></div>
+        <button class="btn-sub" id="btnRenderCard" style="margin-bottom:12px;">✦ 카드 다시 그리기</button>
+        <div style="text-align:center;">
+          <img id="cardPreview" style="max-width:100%;border-radius:12px;border:1px solid #352f3b;" alt="포토카드" />
+          <div class="hint" style="margin-top:8px;">이미지를 길게 눌러 [사진에 저장]하거나 아래 버튼으로 저장하세요!</div>
+          <a id="cardDownload" download="haruchiyo_card.png" class="btn-main" style="display:block;text-decoration:none;margin-top:8px;text-align:center;">▣ 이미지 다운로드</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDIT MODAL -->
+  <div class="modal-bg" id="modalEdit">
+    <div class="sheet">
+      <div class="sheet-head"><h2>✎ 메시지 수정</h2><button class="x-btn" data-close="modalEdit">✕</button></div>
+      <div class="sheet-body">
+        <div class="field"><textarea id="editArea" rows="10"></textarea></div>
+        <button class="btn-main" id="btnEditSave">수정 완료</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="lightbox" id="lightbox"><img id="lightboxImg" src="" alt="" /></div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    /* ============================================================
+       1. 기본 모델 목록 (최대한 다양하게 + API 키 모델 자동 불러오기 지원)
+       ============================================================ */
+    const BASE_MODELS = [
+      { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen (추천·무료)', prov: 'gemini' },
+      { id: 'gemini-4-neon', label: 'Gemini 4 Neon (고성능 서사)', prov: 'gemini' },
+      { id: 'gemini-4-carbon', label: 'Gemini 4 Carbon (최상위 추론)', prov: 'gemini' },
+      { id: 'gemini-helium', label: 'Gemini Helium (초고속)', prov: 'gemini' },
+      { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash (채팅 인기·무료)', prov: 'gemini' },
+      { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite (가벼움·무료)', prov: 'gemini' },
+      { id: 'gemini-3-pro-preview', label: 'Gemini 3 Pro Preview', prov: 'gemini' },
+      { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro', prov: 'gemini' },
+      { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash', prov: 'gemini' },
+      { id: 'anthropic/claude-sonnet-5.6', label: 'OR · Claude Sonnet 5.6', prov: 'openrouter' },
+      { id: 'anthropic/claude-opus-5.6', label: 'OR · Claude Opus 5.6', prov: 'openrouter' },
+      { id: 'deepseek/deepseek-v4.1-flash', label: 'OR · DeepSeek V4.1 Flash', prov: 'openrouter' },
+      { id: 'openai/gpt-6-luna', label: 'OR · GPT-6 Luna', prov: 'openrouter' },
+      { id: 'openai/gpt-6.2-sol', label: 'OR · GPT-6.2 Sol', prov: 'openrouter' }
+    ];
+
+    const DEFAULT_EXPRS = [
+      { tag: '기본', desc: '평소 무표정하거나 조용히 바라볼 때' },
+      { tag: '웃음', desc: '미소 짓거나 비웃을 때, 장난스러울 때' },
+      { tag: '동요', desc: '당황하거나 말문이 막히고 시선이 흔들릴 때' },
+      { tag: '쓸쓸', desc: '과거를 떠올리거나 외롭고 가라앉은 분위기일 때' },
+      { tag: '다정', desc: '드물게 부드럽고 애틋하게 대할 때' },
+      { tag: '화남', desc: '날카롭게 굳어지거나 경계·집착이 드러날 때' }
+    ];
+
+    function makeDefaultTimelines() {
+      return [
+        {
+          id: '2000', sym: '◈', label: '2000 ─', sub: '', era: 'note', group: 'root', parents: [],
+          lore: '2000년 여름. 아카시 하루치요(10세, 초4)와 한국에서 갓 이사 온 옆집 2살 연상 누나 유희수(일본명 히스이, 12세, 초6). 아직 입가 흉터가 생기기 전의 어린 시절부터 시작해, 천천히 정을 쌓고 한국어 "누나"를 배우며, 결국 운명의 입가 흉터 사건까지 함께 겪는 불변의 공통 과거.',
+          lineStatus: '옆집 교환노트',
+          chat: [{
+            role: 'model',
+            text: `2000년 여름의 햇볕은 낯선 도쿄 주택가의 아스팔트 위를 하얗게 달구고 있었다.
+
+갓 이사 온 집 안은 이삿짐 상자와 먼지, 어른들의 분주한 목소리로 어수선했다. 청소가 끝날 때까지 잠깐 근처 놀이터에 나가 있으라는 말에, 양갈래로 머리를 땋고 하늘색 원피스를 입은 열두 살 히스이(유희수)는 조용히 대문을 나섰다.
+
+매미 소리만 요란한 한낮의 골목. 놀이터로 향하던 모퉁이, 바로 옆집의 낡은 담장 그늘 아래에 작은 그림자 하나가 웅크려 있었다.
+
+열 살 남짓 되어 보이는 남자아이였다. 무릎을 꽉 끌어안은 채 고개를 숙이고 있었는데, 삐져나온 옅은 머리칼 사이로 작게 어깨가 들썩이는 게 보였다. 애써 소리를 죽이려는 듯 끅, 하고 참아내는 훌쩍임이 매미 소리 틈으로 희미하게 새어 나왔다.
+
+아이가 문득 인기척을 느꼈는지 고개를 살짝 들었다. 붉게 물든 눈가와 젖은 속눈썹 너머로, 낯선 옆집 소녀를 경계하듯 바라보는 시선이 마주쳤다.
+
+[하루치요] : "……누구야."
+
+목소리는 작게 잠겨 있었다. 아이는 급히 소매 끝으로 눈가를 문지르며 벽 쪽으로 몸을 한 뼘 물렸다.`,
+            mind: '뭐야, 이 애… 옆집에 오늘 이사 온 사람인가. 우는 거 들켰어. 쪽팔리게.'
+          }],
+          episodes: [], messages: [], voicemails: [], diaries: [],
+          exprMeta: DEFAULT_EXPRS.map(x => ({ ...x })), lockedMemory: ''
+        },
+        {
+          id: '2005', sym: '◇', label: '2005 ─', sub: '', era: 'garakei', group: 'branch', parents: ['2000'],
+          lore: '2005년. 만 15세 중3, 도쿄 만지회 5번대 부대장 시절. 입가 흉터를 마스크로 가리고 다니며 성을 "아카시"에서 "산즈"로 바꾼 과도기. 히스이(17세, 세일러복 고2)와 얽히며, 겉으론 차갑고 과묵하게 선을 긋지만 속으론 어린 시절의 온기를 잊지 못해 흔들린다. (도만~천축/무토 결별까지)',
+          lineStatus: 'Re: 無題',
+          chat: [], episodes: [], messages: [], voicemails: [], diaries: [],
+          exprMeta: DEFAULT_EXPRS.map(x => ({ ...x })), lockedMemory: ''
+        },
+        {
+          id: '2008', sym: '◆', label: '2008 ─', sub: '', era: 'garakei', group: 'branch', parents: ['2000', '2005'],
+          lore: '2005~2008년 원작 공백기 (관동만지회). 만 18세. 무토와 결별하고 마스크를 벗어 던진 뒤, 신이치로와 검은 충동의 비밀을 품은 채 마이키의 No.2로 변해가는 가장 위태롭고 어두운 과도기. 성인이 된 히스이(20세) 앞에서는 망가져 가는 자신을 들키기 싫어하면서도 강하게 집착한다.',
+          lineStatus: '圏外',
+          chat: [], episodes: [], messages: [], voicemails: [], diaries: [],
+          exprMeta: DEFAULT_EXPRS.map(x => ({ ...x })), lockedMemory: ''
+        },
+        {
+          id: '2017', sym: '❖', label: '2017 ─', sub: '', era: 'line', group: 'branch', parents: ['2000', '2005'],
+          lore: '2017년 원작 미공개 초기 미래 IF. 범천이 존재하지 않던 초기 미래 루트에서, 원작에 기록되지 않았던 27세 산즈 하루치요의 숨겨진 행적. 29세가 된 히스이와 예상치 못한 곳에서 다시 얽히며 드러나는 12년의 공백.',
+          lineStatus: '...',
+          chat: [], episodes: [], messages: [], voicemails: [], diaries: [],
+          exprMeta: DEFAULT_EXPRS.map(x => ({ ...x })), lockedMemory: ''
+        },
+        {
+          id: '2018_bonten', sym: '†', label: '2018 ─', sub: 'bonten', era: 'line', group: 'branch', parents: ['2000', '2005', '2008'],
+          lore: '2018년 범천(Bonten) No.2 미래. 만 28세. 핑크 머리 멀릿, 정장, 입가 흉터, 누구도 통제할 수 없는 위험하고 광기 어린 범죄 조직 간부. 하지만 지친 30세 직장인 히스이(유희수) 앞에서는 어린 시절 배운 한국어 "누나"가 무심코 튀어나오며, 자길 두려워하지 않는 그녀에게 위험하고 애절하게 매달린다.',
+          lineStatus: '王の為に',
+          chat: [], episodes: [], messages: [], voicemails: [], diaries: [],
+          exprMeta: DEFAULT_EXPRS.map(x => ({ ...x })), lockedMemory: ''
+        },
+        {
+          id: '2018_final', sym: '✦', label: '2018 ─', sub: 'final', era: 'line', group: 'branch', parents: ['2000'], peacefulRoot: true,
+          lore: '2018년 최종 타임라인 (해피엔딩). 입가 흉터 사건 자체가 일어나지 않고 평화롭게 자란 만 28세 산즈 하루치요. 인기 크리에이터(유튜버)로 활동하며 형 타케오미·여동생 센주와도 서툴게 화해해 가는 중. 훌쩍 커서 여전히 30세 직장인 누나 히스이 곁을 능글맞고 다정하게 맴도는 연하남.',
+          lineStatus: '오늘 편집 지옥 ㅋ',
+          chat: [], episodes: [], messages: [], voicemails: [], diaries: [],
+          exprMeta: DEFAULT_EXPRS.map(x => ({ ...x })), lockedMemory: ''
+        }
+      ];
+    }
+
+    /* ============================================================
+       2. IndexedDB 사진 저장소 & State 관리
+       ============================================================ */
+    const DB_NAME = 'sanzu_archive_db_v1';
+    const STORE = 'imgs';
+    const STATE_KEY = 'sanzu_archive_state_v1';
+    let db = null;
+    const imgCache = {};
+
+    function openDB() {
+      return new Promise((res, rej) => {
+        const r = indexedDB.open(DB_NAME, 1);
+        r.onupgradeneeded = e => { if (!e.target.result.objectStoreNames.contains(STORE)) e.target.result.createObjectStore(STORE); };
+        r.onsuccess = e => { db = e.target.result; res(db); };
+        r.onerror = rej;
+      });
+    }
+    function putImg(k, v) {
+      return new Promise((res, rej) => {
+        const tx = db.transaction(STORE, 'readwrite'); tx.objectStore(STORE).put(v, k);
+        tx.oncomplete = () => { imgCache[k] = v; res(); }; tx.onerror = rej;
+      });
+    }
+    function delImg(k) {
+      return new Promise((res, rej) => {
+        const tx = db.transaction(STORE, 'readwrite'); tx.objectStore(STORE).delete(k);
+        tx.oncomplete = () => { delete imgCache[k]; res(); }; tx.onerror = rej;
+      });
+    }
+    function loadAllImgs() {
+      return new Promise(res => {
+        const req = db.transaction(STORE, 'readonly').objectStore(STORE).openCursor();
+        req.onsuccess = e => { const c = e.target.result; if (c) { imgCache[c.key] = c.value; c.continue(); } else res(); };
+        req.onerror = () => res();
+      });
+    }
+    function compressFile(file, maxD = 1080, q = 0.84) {
+      return new Promise((res, rej) => {
+        const fr = new FileReader();
+        fr.onload = ev => {
+          const im = new Image();
+          im.onload = () => {
+            let w = im.width, h = im.height;
+            if (w > maxD || h > maxD) { if (w > h) { h = Math.round(h * maxD / w); w = maxD; } else { w = Math.round(w * maxD / h); h = maxD; } }
+            const c = document.createElement('canvas'); c.width = w; c.height = h;
+            c.getContext('2d').drawImage(im, 0, 0, w, h);
+            res(c.toDataURL('image/jpeg', q));
+          };
+          im.onerror = rej; im.src = ev.target.result;
+        };
+        fr.onerror = rej; fr.readAsDataURL(file);
+      });
+    }
+
+    let state = {
+      geminiKey: '', openRouterKey: '', model: 'gemini-4-hydrogen', customModel: '', fetchedModels: [],
+      krName: '유희수', jpName: '히스이', honorific: '누나', adultPersona: '',
+      stylePreset: 'dry', cameo: 'on', activeTl: '2000', activeTab: 'chat',
+      timelines: makeDefaultTimelines()
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STATE_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          state = { ...state, ...p };
+          if (!Array.isArray(state.timelines) || !state.timelines.length) state.timelines = makeDefaultTimelines();
+        }
+      } catch (e) { console.error(e); }
+    }
+    function saveState() {
+      try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); }
+      catch { showToast('저장 공간이 부족합니다.'); }
+    }
+    function curTl() { return state.timelines.find(t => t.id === state.activeTl) || state.timelines[0]; }
+
+    /* ============================================================
+       3. 모델 선택기 & Gemini / OpenRouter 통합 호출 엔진
+       ============================================================ */
+    function getAllModelOptions() {
+      const list = [];
+      const seen = new Set();
+      if (state.customModel?.trim()) {
+        const cid = state.customModel.trim();
+        list.push({ id: cid, label: `★ ${cid}`, prov: cid.includes('/') ? 'openrouter' : 'gemini' });
+        seen.add(cid);
+      }
+      for (const m of BASE_MODELS) { if (!seen.has(m.id)) { list.push(m); seen.add(m.id); } }
+      for (const fm of (state.fetchedModels || [])) {
+        if (!seen.has(fm)) { list.push({ id: fm, label: `API · ${fm}`, prov: 'gemini' }); seen.add(fm); }
+      }
+      return list;
+    }
+
+    function syncModelDropdowns() {
+      const opts = getAllModelOptions();
+      const html = opts.map(o => `<option value="${escapeHtml(o.id)}">${escapeHtml(o.label)}</option>`).join('');
+      ['quickModelChat', 'quickModelEp', 'quickModelMsg'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.innerHTML = html;
+        el.value = opts.some(o => o.id === state.model) ? state.model : opts[0].id;
+      });
+    }
+
+    async function fetchAvailableGeminiModels() {
+      const key = document.getElementById('setGeminiKey').value.trim() || state.geminiKey.trim();
+      if (!key) { showToast('먼저 Gemini API 키를 입력해 주세요!'); return; }
+      showToast('사용 가능한 모델 목록을 불러오는 중…');
+      try {
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models`, {
+          headers: { 'x-goog-api-key': key }
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d?.error?.message || `HTTP ${r.status}`);
+        const ids = (d.models || [])
+          .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
+          .map(m => (m.name || '').replace(/^models\//, ''))
+          .filter(n => n && !n.includes('embedding') && !n.includes('tts') && !n.includes('imagen'));
+        state.fetchedModels = ids;
+        state.geminiKey = key;
+        saveState(); syncModelDropdowns();
+        showToast(`총 ${ids.length}개 모델을 채팅창 목록에 추가했어요!`);
+      } catch (e) { showToast(`불러오기 실패: ${e.message}`); }
+    }
+
+    function buildGeminiContents(msgs, extraUser = null) {
+      const raw = msgs.map(m => ({ role: m.role === 'user' ? 'user' : 'model', text: m.text }));
+      if (extraUser) raw.push({ role: 'user', text: extraUser });
+      const out = [];
+      for (const it of raw) {
+        if (!out.length && it.role === 'model') out.push({ role: 'user', parts: [{ text: '이야기를 시작합니다.' }] });
+        if (out.length && out[out.length - 1].role === it.role) out[out.length - 1].parts[0].text += '\n\n' + it.text;
+        else out.push({ role: it.role, parts: [{ text: it.text }] });
+      }
+      return out;
+    }
+
+    async function callAI({ systemText, msgs, extraUser = null, maxTokens = 4096 }) {
+      const modelId = state.model || 'gemini-4-hydrogen';
+      const isOR = modelId.includes('/');
+
+      if (isOR) {
+        const key = state.openRouterKey.trim();
+        if (!key) throw new Error('OpenRouter 모델입니다. 설정에서 OpenRouter API 키를 넣거나 Gemini 모델을 선택해 주세요!');
+        const messages = [{ role: 'system', content: systemText }];
+        for (const m of msgs) messages.push({ role: m.role === 'user' ? 'user' : 'assistant', content: m.text });
+        if (extraUser) messages.push({ role: 'user', content: extraUser });
+        const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}`, 'HTTP-Referer': location.href, 'X-Title': 'ARCHIVE HARUCHIYO' },
+          body: JSON.stringify({ model: modelId, messages, max_tokens: maxTokens })
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d?.error?.message || `OpenRouter HTTP ${r.status}`);
+        return (d?.choices?.[0]?.message?.content || '').trim();
+      }
+
+      const key = state.geminiKey.trim();
+      if (!key) throw new Error('NO_KEY');
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`;
+      const r = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: systemText }] },
+          contents: buildGeminiContents(msgs, extraUser),
+          generationConfig: { maxOutputTokens: maxTokens }
+        })
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        const msg = d?.error?.message || `HTTP ${r.status}`;
+        if (r.status === 429) throw new Error('무료 한도에 잠시 도달했어요. 1분 뒤 재시도하거나 하단에서 다른 모델로 바꿔보세요!');
+        if (r.status === 404) throw new Error(`모델(${modelId})을 찾을 수 없어요. 다른 모델로 바꿔보세요.`);
+        throw new Error(`API 오류: ${msg}`);
+      }
+      const txt = d?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+      if (!txt.trim()) throw new Error('응답이 비어 있습니다. 표현을 살짝 바꿔 다시 시도해 보세요.');
+      return txt.trim();
+    }
+
+    /* ============================================================
+       4. 인과율 기억 수집 & 시스템 프롬프트 생성
+       ============================================================ */
+    function getInheritedMemoryBlock(tl) {
+      if (!tl.parents || !tl.parents.length) return '(이 시간선이 최초의 공통 과거입니다.)';
+      const chunks = [];
+      for (const pid of tl.parents) {
+        const p = state.timelines.find(x => x.id === pid);
+        if (!p) continue;
+        if (p.lockedMemory?.trim()) {
+          chunks.push(`[${p.label} ${p.sub} 기억]\n${p.lockedMemory.trim()}`);
+        } else if (p.chat.length > 1) {
+          const snippet = p.chat.slice(-4).map(m => `${m.role === 'user' ? state.jpName : '하루치요'}: ${m.text.slice(0, 140)}`).join('\n');
+          chunks.push(`[${p.label} 최근 진행 참고]\n${snippet}`);
+        }
+      }
+      if (!chunks.length) return '(아직 확정된 이전 시간선 기억이 없습니다. 기본 설정대로 자연스럽게 진행하세요.)';
+      let note = '';
+      if (tl.peacefulRoot) {
+        note = '\n※ [최종 타임라인 예외 규칙]: 원작의 해피엔딩 세계선이므로 2000년 기억 중 "입가 흉터 비극"은 일어나지 않은 평화로운 과거로 각색하고, 옆집에서 함께 보낸 따뜻한 추억과 한국어 호칭만 그대로 계승하세요.';
+      }
+      return chunks.join('\n\n') + note;
+    }
+
+    function buildBaseSystemPrompt(tl, mode = 'chat') {
+      const styleMap = {
+        dry: '담백하고 건조하면서도 여운이 깊은 일본 소설체. 과장 없이 감각과 침묵을 살려 묘사하세요.',
+        emotional: '애절하고 섬세한 감성 문학체. 인물 간의 감정선, 떨림, 과거의 그림자를 깊이 있게 묘사하세요.',
+        dialogue: '호흡이 빠르고 몰입감 있는 대사 중심 티키타카. 지문은 간결하게, 대사는 생생하게 쓰세요.'
+      };
+      const exprKeys = Object.keys(imgCache).filter(k => k.startsWith(`expr_${tl.id}__`));
+      const availMeta = (tl.exprMeta || []).filter(m => exprKeys.some(k => k.slice(`expr_${tl.id}__`.length).startsWith(m.tag)));
+      const imgRule = (mode === 'chat' && availMeta.length)
+        ? `[장면·표정 사진 규칙]\n아래 키워드 중 현재 표정/상황에 맞는 것이 있으면 문단 사이에 [IMG:키워드] 형식으로 턴당 0~1회 삽입하세요:\n${availMeta.map(m => `- [IMG:${m.tag}] : ${m.desc}`).join('\n')}`
+        : '';
+
+      const cameoRule = state.cameo === 'on'
+        ? '필요할 때 해당 시간선에 맞는 원작 인물(타케오미, 센주, 마이키, 무토, 범천 간부 등)을 자연스럽게 카메오로 스쳐 지나가게 하거나 언급할 수 있습니다.'
+        : '원작 주변 인물 등장은 최소화하고 하루치요와 히스이 단둘의 서사에 깊이 집중하세요.';
+
+      const common = `당신은 도쿄 리벤저스의 '산즈 하루치요(아카시 하루치요)'와 드림주 '${state.jpName}(한국명 ${state.krName})'의 다중 시간선 인터랙티브 드림 스토리텔러입니다.
+
+[드림주 설정]
+- 이름: 일본에서는 '${state.jpName}(翡翠)', 한국 본명 '${state.krName}'. 한국에서 일본으로 이사 온 소녀/여성.
+- 나이: 1988년생, 산즈(1990.07.03생)보다 2살 연상인 옆집 누나.
+- 외형: 은발·애쉬블론드 웨이브, 깊은 보라색 눈. (2000년 12세: 양갈래 땋은 머리·하늘색 원피스 / 2005년 17세: 세일러복 / 성인: 흰 셔츠·사원증·약간의 피로감)
+- 호칭: 산즈가 어린 시절 히스이에게 배운 한국어 단어 '${state.honorific}'를 평소 일본어 대화 속에서도 그대로 부른다. (성격·분위기에 따라 거칠어지거나 애틋하게 변주 가능)
+- 추가 설정: ${state.adultPersona || '조용하고 차분하지만 하루치요 앞에서는 흔들리지 않는 단단한 옆집 누나.'}
+
+[현재 시간선: ${tl.label} ${tl.sub}]
+- 시대/캐릭터 설정: ${tl.lore}
+- 원작 카메오: ${cameoRule}
+
+[앞선 시간선에서 계승된 과거 기억 - 반드시 일관성 있게 반영할 것!]
+${getInheritedMemoryBlock(tl)}
+
+[이 시간선의 자체 기억]
+${tl.lockedMemory || '(진행 중)'}
+
+[공통 원칙]
+- 드림주(${state.jpName})의 대사나 행동을 대신 결정하지 마세요.
+- 문체: ${styleMap[state.stylePreset] || styleMap.dry}
+- 노골적인 성적 묘사나 극단적 유해 묘사는 피하고, 심리적 깊이·애절함·서스펜스·순애 텐션에 집중하세요.`;
+
+      if (mode === 'chat') {
+        return `${common}
+${imgRule}
+[대사 형식]
+산즈의 대사는 [하루치요] : "대사" 또는 [산즈] : "대사" 형식으로 자연스럽게 섞어 쓰세요. 상태창은 절대 출력하지 마세요.
+
+[숨겨진 속마음 태그 - 필수]
+모든 응답 맨 끝에, 방금 대사를 내뱉던 순간 산즈의 머릿속에 스친 진짜 속마음 1~2문장을 반드시 [MIND]속마음[/MIND] 형식으로 덧붙이세요.
+
+[비밀 일기장 태그 - 선택적, 매우 드물게!]
+기념비적인 사건이 벌어졌거나 산즈에게 큰 심경 변화가 생겼을 때만(약 5~7턴에 1번 이하로 아주 가끔) 응답 맨 끝에 [DIARY]제목|산즈 1인칭의 짧은 투박한 일기 본문[/DIARY] 을 추가로 남기세요. 평범한 대화에는 절대 붙이지 마세요.`;
+      }
+
+      if (mode === 'msg') {
+        const eraRule = tl.era === 'note'
+          ? '2000년 옆집 교환노트/손쪽지입니다. 초등학생 하루치요답게 투박하고 짧은 손글씨 문장으로 1~2덩어리 작성하세요.'
+          : tl.era === 'garakei'
+          ? '2000년대 일본 폴더폰(가라케) 이메일입니다. 제목 없이(또는 짧은 1줄) 중·고등학생 시절 산즈답게 짧고 무뚝뚝하거나 은근히 신경 쓰이는 짧은 문장으로 작성하세요.'
+          : '현대 일본 LINE 메신저입니다. 실제 톡처럼 짧은 말풍선 2~4개로 나누어 보내되, 말풍선 구분을 반드시 ||| 기호로 나누세요. (예: 안 자냐? ||| 아까 집 앞 지나갔는데 불 켜져 있길래 ||| …됐어 자라)';
+        return `${common}
+[메시지 모드 규칙]
+${eraRule}
+소설 지문이나 괄호 묘사 없이 오직 산즈가 보낸 실제 메시지 텍스트만 출력하세요. [MIND]나 [DIARY]는 쓰지 마세요.`;
+      }
+
+      return `${common}
+[에피소드 소설 모드]
+독립된 한 편의 완성도 높은 드림 소설로 작성하세요. 상태창이나 [MIND] 태그는 넣지 마세요.`;
+    }
+
+    /* ============================================================
+       5. 응답 파싱 (속마음 [MIND] / 자동 일기 [DIARY] / 이미지 [IMG])
+       ============================================================ */
+    function extractSpecialTags(raw, tl) {
+      let text = raw;
+      let mind = '';
+      const mindM = text.match(/\[MIND\]([\s\S]*?)\[\/MIND\]/i);
+      if (mindM) { mind = mindM[1].trim(); text = text.replace(mindM[0], '').trim(); }
+
+      const diaryM = text.match(/\[DIARY\]([\s\S]*?)\[\/DIARY\]/i);
+      if (diaryM) {
+        const parts = diaryM[1].trim().split('|');
+        const title = parts.length > 1 ? parts[0].trim() : `${tl.label} 의 기록`;
+        const body = parts.length > 1 ? parts.slice(1).join('|').trim() : parts[0].trim();
+        if (body) {
+          tl.diaries.unshift({ id: Date.now(), title, date: new Date().toLocaleDateString('ko-KR'), text: body, unread: true });
+          showToast('✦ 하루치요가 새로운 일기를 남겼습니다.');
+        }
+        text = text.replace(diaryM[0], '').trim();
+      }
+      return { text, mind };
+    }
+
+    function escapeHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+    function renderChatBody(text, tl) {
+      const tokens = text.split(/(\[IMG\s*:\s*[^\]]+\])/gi);
+      let html = '';
+      for (const tk of tokens) {
+        const im = tk.match(/^\[IMG\s*:\s*([^\]]+)\]$/i);
+        if (im) {
+          const tag = im[1].trim();
+          const prefix = `expr_${tl.id}__`;
+          let src = imgCache[prefix + tag];
+          if (!src) {
+            const matches = Object.keys(imgCache).filter(k => k.startsWith(prefix + tag));
+            if (matches.length) src = imgCache[matches[Math.floor(Math.random() * matches.length)]];
+          }
+          if (src) html += `<div class="inline-img"><img src="${src}" alt="${escapeHtml(tag)}" data-zoom="1" /></div>`;
+        } else {
+          for (const ln of tk.split(/\n+/).map(s => s.trim()).filter(Boolean)) {
+            let safe = escapeHtml(ln);
+            safe = safe.replace(/^\[([^\]]+)\]\s*:\s*(.+)$/, '<span class="spk">[$1]</span> : <span class="dlg">$2</span>');
+            safe = safe.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\*([^*]+)\*/g, '<em>$1</em>');
+            html += `<p>${safe}</p>`;
+          }
+        }
+      }
+      return html;
+    }
+
+    /* ============================================================
+       6. 렌더링 (헤더 / 사이드바 / 챗봇 / 에피소드 / 시대별 메시지)
+       ============================================================ */
+    function renderHeader() {
+      const tl = curTl();
+      document.getElementById('headerTl').textContent = `${tl.sym} ${tl.label}${tl.sub ? '  ' + tl.sub : ''}`;
+      const av = document.getElementById('headerAvatar');
+      const pic = imgCache[`avatar_sanzu_${tl.id}`];
+      av.innerHTML = pic ? `<img src="${pic}" alt="산즈" />` : '春';
+      const hasUnread = (tl.diaries || []).some(d => d.unread);
+      document.getElementById('diaryDot').classList.toggle('on', hasUnread);
+      document.getElementById('apiBar').classList.toggle('hidden', Boolean(state.geminiKey.trim() || state.openRouterKey.trim()));
+      const styleNames = { dry: '✦ 담백', emotional: '✦ 감성', dialogue: '✦ 대사' };
+      document.getElementById('btnStyleCycle').textContent = styleNames[state.stylePreset] || '✦ 담백';
+    }
+
+    function renderDrawer() {
+      const box = document.getElementById('drawerList');
+      box.innerHTML = '';
+      const roots = state.timelines.filter(t => t.group === 'root');
+      const branches = state.timelines.filter(t => t.group !== 'root');
+
+      box.innerHTML += `<div class="d-sec">【 ROOT 】</div>`;
+      roots.forEach(t => box.appendChild(makeTlBtn(t, false)));
+      box.innerHTML += `<div class="d-sec">【 BRANCH 】</div>`;
+      branches.forEach(t => box.appendChild(makeTlBtn(t, t.parents?.length > 1)));
+    }
+
+    function makeTlBtn(t, indent) {
+      const b = document.createElement('button');
+      b.className = `tl-item ${t.id === state.activeTl ? 'active' : ''} ${indent ? 'tl-indent' : ''}`;
+      b.innerHTML = `<span>${escapeHtml(t.sym)} ${escapeHtml(t.label)}<span class="tl-sub">${escapeHtml(t.sub || '')}</span></span>${t.lockedMemory ? '<span class="tl-mem">❖</span>' : ''}`;
+      b.onclick = () => {
+        state.activeTl = t.id; saveState();
+        closeDrawer(); renderAll();
+      };
+      return b;
+    }
+
+    function renderChat(scroll = true) {
+      const tl = curTl();
+      const list = document.getElementById('chatList');
+      list.innerHTML = '';
+
+      if (!tl.chat.length) {
+        const parentItems = (state.timelines.filter(x => x.id !== tl.id)).map(p => {
+          const checked = (tl.parents || []).includes(p.id) ? 'checked' : '';
+          const ok = Boolean(p.lockedMemory?.trim());
+          return `<div class="inherit-item">
+            <label><input type="checkbox" data-parent-chk="${p.id}" ${checked} /> ${escapeHtml(p.sym)} ${escapeHtml(p.label)} ${escapeHtml(p.sub || '')}</label>
+            <span class="status-tag ${ok ? 'ok' : ''}">${ok ? '기억 확정됨' : '미확정'}</span>
+          </div>`;
+        }).join('');
+
+        list.innerHTML = `
+          <div class="opening-card">
+            <div class="opening-title">${escapeHtml(tl.sym)} ${escapeHtml(tl.label)} ${escapeHtml(tl.sub || '')}</div>
+            <div class="hint" style="margin:0;color:#cfc9d4;">${escapeHtml(tl.lore)}</div>
+            <div class="inherit-list">
+              <div style="font-size:11.5px;color:#b897a6;font-weight:700;margin-bottom:3px;">◈ 이어받을 앞선 시간선 기억 선택</div>
+              ${parentItems}
+            </div>
+            <input type="text" class="ep-input" id="openingHint" placeholder="오프닝 상황 힌트 (비워두면 이전 기억에 맞춰 AI가 자동 연출)" />
+            <button class="btn-main" id="btnGenOpening">✦ 이전 기억을 이어받아 첫 장면 생성</button>
+          </div>`;
+        list.querySelectorAll('[data-parent-chk]').forEach(chk => {
+          chk.onchange = () => {
+            const pid = chk.getAttribute('data-parent-chk');
+            if (!tl.parents) tl.parents = [];
+            if (chk.checked && !tl.parents.includes(pid)) tl.parents.push(pid);
+            if (!chk.checked) tl.parents = tl.parents.filter(x => x !== pid);
+            saveState();
+          };
+        });
+        document.getElementById('btnGenOpening').onclick = () => generateOpening();
+        return;
+      }
+
+      list.innerHTML = `<div class="sys-note">ARCHIVE // ${escapeHtml(tl.label)} ${escapeHtml(tl.sub || '')}</div>`;
+      tl.chat.forEach((m, idx) => {
+        const row = document.createElement('div');
+        row.className = `msg-row ${m.role === 'user' ? 'user' : 'ai'}`;
+        if (m.role === 'user') {
+          row.innerHTML = `<div class="user-bubble">${escapeHtml(m.text).replace(/\*([^*]+)\*/g, '<em>*$1*</em>')}</div>`;
+        } else {
+          const isLast = idx === tl.chat.length - 1;
+          row.innerHTML = `<div class="ai-card">
+            <div class="ai-body">${renderChatBody(m.text, tl)}</div>
+            ${m.mind ? `<div class="mind-wrap"><button class="mind-toggle" data-mind-btn>❖ 속마음</button><div class="mind-box">${escapeHtml(m.mind)}</div></div>` : ''}
+            <div class="card-bar">
+              <button class="mini-btn" data-act="card" data-idx="${idx}">▣ 포토카드</button>
+              <button class="mini-btn" data-act="edit" data-idx="${idx}">✎ 수정</button>
+              ${isLast ? `<button class="mini-btn" data-act="regen">↻ 다시생성</button>` : ''}
+              ${isLast && idx > 0 ? `<button class="mini-btn" data-act="undo">◁ 되돌리기</button>` : ''}
+            </div>
+          </div>`;
+        }
+        list.appendChild(row);
+      });
+      if (scroll) requestAnimationFrame(() => { list.scrollTop = list.scrollHeight; });
+    }
+
+    function renderEpisodes() {
+      const tl = curTl();
+      const wrap = document.getElementById('epResultWrap');
+      if (tl.draftEpisode) {
+        wrap.innerHTML = `
+          <div class="ep-output">${escapeHtml(tl.draftEpisode)}</div>
+          <div class="grid-2" style="margin-top:8px;">
+            <button class="btn-sub" id="btnEpSave">▣ 책장에 저장</button>
+            <button class="btn-sub" id="btnEpRegen">↻ 다시생성</button>
+          </div>
+          <div class="grid-2" style="margin-top:7px;">
+            <button class="btn-main" id="btnEpToChat">▶ 이 장면부터 챗봇 이어가기</button>
+            <button class="btn-sub" id="btnEpCard">▣ 포토카드</button>
+          </div>`;
+        document.getElementById('btnEpSave').onclick = () => {
+          const title = prompt('책장에 저장할 에피소드 제목을 적어주세요:', `${tl.label} 에피소드 ${(tl.episodes.length + 1)}`) || `${tl.label} 기록`;
+          tl.episodes.unshift({ id: Date.now(), title, date: new Date().toLocaleDateString('ko-KR'), text: tl.draftEpisode });
+          saveState(); renderEpisodes(); showToast('책장에 저장되었습니다.');
+        };
+        document.getElementById('btnEpRegen').onclick = () => generateEpisode();
+        document.getElementById('btnEpToChat').onclick = () => {
+          tl.chat.push({ role: 'model', text: tl.draftEpisode, mind: '' });
+          saveState(); switchTab('chat'); renderChat(true); showToast('에피소드 직후부터 챗봇으로 이어집니다!');
+        };
+        document.getElementById('btnEpCard').onclick = () => openPhotoCard(tl.draftEpisode);
+      } else {
+        wrap.innerHTML = '';
+      }
+
+      const shelf = document.getElementById('epShelf');
+      shelf.innerHTML = '';
+      if (!tl.episodes.length) {
+        shelf.innerHTML = `<div class="hint">아직 저장된 에피소드가 없습니다.</div>`;
+        return;
+      }
+      tl.episodes.forEach((ep, i) => {
+        const el = document.createElement('div'); el.className = 'shelf-item';
+        el.innerHTML = `<div><b>${escapeHtml(ep.title)}</b><small>${escapeHtml(ep.date)} · ${ep.text.length}자</small></div>
+          <button class="mini-btn" data-del-ep="${i}" style="color:#f87171;">✕</button>`;
+        el.onclick = (e) => {
+          if (e.target.closest('[data-del-ep]')) { tl.episodes.splice(i, 1); saveState(); renderEpisodes(); return; }
+          tl.draftEpisode = ep.text; renderEpisodes();
+          document.getElementById('epArea').scrollTop = 260;
+        };
+        shelf.appendChild(el);
+      });
+    }
+
+    function renderMessenger(scroll = true) {
+      const tl = curTl();
+      const shell = document.getElementById('msgShell');
+      const top = document.getElementById('msgTopbar');
+      const feed = document.getElementById('msgFeed');
+      shell.className = `msg-shell era-${tl.era || 'line'}`;
+
+      const bgCustom = imgCache[`msgbg_${tl.id}`];
+      shell.style.backgroundImage = bgCustom ? `linear-gradient(rgba(12,12,16,0.45),rgba(12,12,16,0.45)), url("${bgCustom}")` : '';
+
+      const now = new Date();
+      const hhmm = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+      if (tl.era === 'note') {
+        top.innerHTML = `<span>◈ 隣家のノート ─ 2000</span><span>${escapeHtml(state.jpName)} × 하루치요</span>`;
+      } else if (tl.era === 'garakei') {
+        const yr = tl.label.match(/\d{4}/)?.[0] || '2005';
+        top.innerHTML = `<span>ılll DoCoMo ✉ i-mode</span><span>${yr}/${String(now.getMonth()+1).padStart(2,'0')}/${String(now.getDate()).padStart(2,'0')} ${hhmm} ███</span>`;
+      } else {
+        top.innerHTML = `<span><b>산즈 하루치요</b> <span style="opacity:.65;font-size:11px;margin-left:5px;">${escapeHtml(tl.lineStatus || '')}</span></span><span style="font-size:11px;opacity:.7;">LINE</span>`;
+      }
+
+      feed.innerHTML = '';
+      if (!tl.messages.length) {
+        feed.innerHTML = `<div style="text-align:center;font-size:12px;opacity:.65;margin-top:24px;">먼저 말을 걸거나 아래 [✉ 선톡 받기]를 눌러보세요.</div>`;
+        return;
+      }
+
+      const sanzuPic = imgCache[`avatar_sanzu_${tl.id}`];
+      tl.messages.forEach(m => {
+        if (tl.era === 'note') {
+          const d = document.createElement('div');
+          d.className = `m-item ${m.role === 'user' ? 'user' : 'ai'}`;
+          d.innerHTML = `<div>${escapeHtml(m.bubbles.join('\n'))}</div><div class="m-meta">${m.role === 'user' ? escapeHtml(state.jpName) : '하루치요'} · ${m.time}</div>`;
+          feed.appendChild(d);
+        } else if (tl.era === 'garakei') {
+          const d = document.createElement('div');
+          d.className = `m-item ${m.role === 'user' ? 'user' : 'ai'}`;
+          d.innerHTML = `<div class="mail-head"><span>${m.role === 'user' ? '送信: ' + escapeHtml(state.jpName) : '受信: ハルチヨ'}</span><span>Re: 無題</span></div>
+            <div style="white-space:pre-wrap;">${escapeHtml(m.bubbles.join('\n'))}</div>
+            <div class="m-meta">${m.time}</div>`;
+          feed.appendChild(d);
+        } else {
+          m.bubbles.forEach((bTxt, bi) => {
+            const row = document.createElement('div');
+            row.className = `line-row ${m.role === 'user' ? 'user' : 'ai'}`;
+            const showMeta = bi === m.bubbles.length - 1;
+            if (m.role === 'user') {
+              row.innerHTML = `${showMeta ? `<div class="line-meta">既読<br/>${m.time}</div>` : ''}<div class="line-col"><div class="line-bub">${escapeHtml(bTxt)}</div></div>`;
+            } else {
+              row.innerHTML = `<div class="line-av" style="${bi > 0 ? 'visibility:hidden' : ''}">${sanzuPic ? `<img src="${sanzuPic}" />` : '春'}</div>
+                <div class="line-col">${bi === 0 ? '<div class="line-name">산즈 하루치요</div>' : ''}<div class="line-bub">${escapeHtml(bTxt)}</div></div>
+                ${showMeta ? `<div class="line-meta">${m.time}</div>` : ''}`;
+            }
+            feed.appendChild(row);
+          });
+        }
+      });
+      if (scroll) requestAnimationFrame(() => { feed.scrollTop = feed.scrollHeight; });
+    }
+
+    function renderAll() {
+      renderHeader(); renderDrawer(); syncModelDropdowns();
+      renderChat(true); renderEpisodes(); renderMessenger(true);
+    }
+
+    /* ============================================================
+       7. 핵심 AI 액션들 (오프닝 / 챗봇 / 에피소드 / 메시지 / 일기 / 음성 / 기억확정)
+       ============================================================ */
+    let busy = false;
+    function setChatBusy(on) {
+      busy = on; document.getElementById('btnChatSend').disabled = on;
+      const list = document.getElementById('chatList');
+      const old = document.getElementById('chatTyping');
+      if (on && !old) {
+        const el = document.createElement('div'); el.id = 'chatTyping'; el.className = 'typing';
+        el.textContent = '하루치요의 이야기를 적고 있습니다…'; list.appendChild(el); list.scrollTop = list.scrollHeight;
+      } else if (!on && old) old.remove();
+    }
+
+    async function generateOpening() {
+      if (busy) return;
+      const tl = curTl();
+      const hint = document.getElementById('openingHint')?.value.trim() || '';
+      setChatBusy(true);
+      try {
+        const prompt = `지금부터 [${tl.label} ${tl.sub}] 시간선의 첫 시작 장면(오프닝)을 작성하세요.
+앞선 시간선에서 계승된 과거 기억을 자연스럽게 반영하여, 산즈 하루치요와 ${state.jpName}(${state.krName})가 이 시간선에서 처음 마주하거나 재회하는 강렬하고 여운 있는 도입부를 5~7문단으로 써주세요.
+${hint ? `사용자 요청 힌트: ${hint}` : ''}
+마지막에 [MIND]산즈의 속마음[/MIND]을 포함하세요.`;
+        const raw = await callAI({ systemText: buildBaseSystemPrompt(tl, 'chat'), msgs: [], extraUser: prompt });
+        const { text, mind } = extractSpecialTags(raw, tl);
+        tl.chat = [{ role: 'model', text, mind }];
+        saveState(); setChatBusy(false); renderHeader(); renderChat(true);
+      } catch (e) { setChatBusy(false); handleErr(e); }
+    }
+
+    async function sendChat(custom = null) {
+      if (busy) return;
+      const tl = curTl();
+      const inp = document.getElementById('chatInput');
+      const txt = (custom !== null ? custom : inp.value).trim();
+      if (!txt) return;
+      if (custom === null) { inp.value = ''; inp.style.height = 'auto'; }
+      tl.chat.push({ role: 'user', text: txt });
+      saveState(); renderChat(true);
+      await replyChat();
+    }
+
+    async function replyChat() {
+      const tl = curTl(); setChatBusy(true);
+      try {
+        const raw = await callAI({ systemText: buildBaseSystemPrompt(tl, 'chat'), msgs: tl.chat.slice(-24) });
+        const { text, mind } = extractSpecialTags(raw, tl);
+        tl.chat.push({ role: 'model', text, mind });
+        saveState(); setChatBusy(false); renderHeader(); renderChat(true);
+      } catch (e) { setChatBusy(false); handleErr(e); }
+    }
+
+    async function generateEpisode() {
+      if (busy) return;
+      const tl = curTl();
+      const promptIn = document.getElementById('epPrompt').value.trim();
+      if (!promptIn) { showToast('에피소드 상황이나 소재를 적어주세요!'); return; }
+      const lenMap = { short: '약 700~900자 짧은 썰', mid: '약 1500~2000자 중편 소설', long: '약 3000자 이상의 밀도 높은 장편 1화' };
+      const pov = document.getElementById('epPov').value === 'sanzu1st' ? '산즈 하루치요의 1인칭 시점' : '3인칭 소설 시점';
+      busy = true; document.getElementById('btnGenEp').disabled = true;
+      showToast('에피소드를 집필하는 중…');
+      try {
+        const p = `다음 소재로 [${tl.label} ${tl.sub}] 시간선의 에피소드를 작성하세요.\n- 소재/상황: ${promptIn}\n- 분량: ${lenMap[document.getElementById('epLen').value]}\n- 시점: ${pov}`;
+        const out = await callAI({ systemText: buildBaseSystemPrompt(tl, 'episode'), msgs: [], extraUser: p, maxTokens: 6000 });
+        tl.draftEpisode = out; saveState(); renderEpisodes(); showToast('에피소드 완성!');
+      } catch (e) { handleErr(e); }
+      finally { busy = false; document.getElementById('btnGenEp').disabled = false; }
+    }
+
+    async function suggestEpisodeIdea() {
+      if (busy) return;
+      const tl = curTl(); busy = true; showToast('소재 뽑는 중…');
+      try {
+        const p = `[${tl.label} ${tl.sub}] 시간선의 산즈와 2살 연상 옆집 누나 ${state.jpName}에게 딱 어울리는 드림 에피소드 소재 1가지를 2문장으로 구체적이고 매력적으로 추천해 주세요.`;
+        const out = await callAI({ systemText: buildBaseSystemPrompt(tl, 'episode'), msgs: [], extraUser: p, maxTokens: 400 });
+        document.getElementById('epPrompt').value = out.trim();
+      } catch (e) { handleErr(e); }
+      finally { busy = false; }
+    }
+
+    function nowHHMM() { const d = new Date(); return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; }
+
+    async function sendMessenger(isFirst = false) {
+      if (busy) return;
+      const tl = curTl();
+      const inp = document.getElementById('msgInput');
+      if (!isFirst) {
+        const txt = inp.value.trim(); if (!txt) return;
+        inp.value = '';
+        tl.messages.push({ role: 'user', bubbles: [txt], time: nowHHMM() });
+        saveState(); renderMessenger(true);
+      }
+      await replyMessenger(isFirst);
+    }
+
+    async function replyMessenger(isFirst = false) {
+      const tl = curTl(); busy = true;
+      document.getElementById('btnMsgSend').disabled = true;
+      try {
+        const history = tl.messages.slice(-18).map(m => ({ role: m.role, text: m.bubbles.join(' / ') }));
+        const extra = isFirst ? `현재 시간선(${tl.label} ${tl.sub})의 분위기에 맞게 산즈가 먼저 ${state.jpName}에게 뜬금없이 연락(쪽지/메일/라인)을 보내는 상황을 작성하세요.` : null;
+        const out = await callAI({ systemText: buildBaseSystemPrompt(tl, 'msg'), msgs: history, extraUser: extra, maxTokens: 800 });
+        const parts = tl.era === 'line'
+          ? out.split('|||').map(s => s.trim()).filter(Boolean)
+          : [out.replace(/\|\|\|/g, '\n').trim()];
+        const time = nowHHMM();
+
+        // Multi-bubble delivery effect for LINE!
+        if (tl.era === 'line' && parts.length > 1) {
+          const entry = { role: 'model', bubbles: [parts[0]], time };
+          tl.messages.push(entry); saveState(); renderMessenger(true);
+          for (let i = 1; i < parts.length; i++) {
+            await new Promise(r => setTimeout(r, 650));
+            entry.bubbles.push(parts[i]); saveState(); renderMessenger(true);
+          }
+        } else {
+          tl.messages.push({ role: 'model', bubbles: parts.length ? parts : [out], time });
+          saveState(); renderMessenger(true);
+        }
+      } catch (e) { handleErr(e); }
+      finally { busy = false; document.getElementById('btnMsgSend').disabled = false; }
+    }
+
+    async function lockCurrentMemory() {
+      if (busy) return;
+      const tl = curTl();
+      const allSrc = [
+        ...tl.chat.slice(-30).map(m => `${m.role === 'user' ? state.jpName : '하루치요'}: ${m.text}`),
+        ...tl.episodes.slice(0, 3).map(e => `[에피소드 ${e.title}]\n${e.text.slice(0, 600)}`),
+        ...tl.messages.slice(-12).map(m => `[메시지 ${m.role}]: ${m.bubbles.join(' ')}`)
+      ].join('\n\n');
+      if (!allSrc.trim()) { showToast('먼저 이 시간선에서 이야기를 진행해 주세요!'); return; }
+      busy = true; showToast('이 시간선의 기억을 정리해 미래로 계승 중…');
+      try {
+        const p = `아래는 [${tl.label} ${tl.sub}] 시간선의 기록입니다. 다음 미래 시간선으로 이어져야 할 핵심 사건, 약속, 감정 변화, 상처, 이별/재회 계기를 6~10줄 이내의 명확한 한국어 불릿으로 정리하세요.\n\n${allSrc.slice(0, 12000)}`;
+        const sum = await callAI({ systemText: '당신은 다중 시간선 스토리 아카이브 요약가입니다.', msgs: [], extraUser: p, maxTokens: 1200 });
+        tl.lockedMemory = sum; saveState(); renderDrawer();
+        showToast(`${tl.label} 기억이 확정되어 하위 시간선에 연동되었어요!`);
+      } catch (e) { handleErr(e); }
+      finally { busy = false; }
+    }
+
+    async function generateManualDiary() {
+      if (busy) return;
+      const tl = curTl(); busy = true; showToast('하루치요의 일기장을 여는 중…');
+      try {
+        const p = `현재 시점의 산즈 하루치요가 아무도 모르게 적어둔 짧고 투박한 1인칭 일기를 작성하세요. 형식은 반드시 "제목|본문" 으로만 출력하세요.`;
+        const raw = await callAI({ systemText: buildBaseSystemPrompt(tl, 'episode'), msgs: tl.chat.slice(-14), extraUser: p, maxTokens: 900 });
+        const parts = raw.split('|');
+        const title = parts.length > 1 ? parts[0].trim() : `${tl.label} 밤의 기록`;
+        const body = parts.length > 1 ? parts.slice(1).join('|').trim() : raw.trim();
+        tl.diaries.unshift({ id: Date.now(), title, date: new Date().toLocaleDateString('ko-KR'), text: body, unread: false });
+        saveState(); renderDiaryModal();
+      } catch (e) { handleErr(e); }
+      finally { busy = false; }
+    }
+
+    async function generateVoicemail() {
+      if (busy) return;
+      const tl = curTl(); busy = true; showToast('부재중 음성메시지 수신 중…');
+      try {
+        const p = `새벽에 산즈 하루치요가 ${state.jpName}에게 전화를 걸었지만 받지 않아 남긴 30~45초 분량의 음성사서함 녹취록을 작성하세요. 실제 통화 녹음처럼 숨소리, 멈춤(…), 머뭇거림, 마지막 뚝 끊기는 여운을 생생하게 3~5문장으로 쓰세요.`;
+        const out = await callAI({ systemText: buildBaseSystemPrompt(tl, 'episode'), msgs: tl.chat.slice(-10), extraUser: p, maxTokens: 600 });
+        const vm = { id: Date.now(), time: `0${Math.floor(Math.random()*4)}:${String(Math.floor(Math.random()*60)).padStart(2,'0')} AM`, dur: `00:${24 + Math.floor(Math.random()*30)}`, text: out.trim() };
+        tl.voicemails.unshift(vm); saveState(); renderVmModal(vm.id);
+      } catch (e) { handleErr(e); }
+      finally { busy = false; }
+    }
+
+    function handleErr(e) {
+      if (e.message === 'NO_KEY') { openSettings(); showToast('먼저 Gemini API 키를 입력해 주세요!'); }
+      else showToast(e.message || '오류가 발생했습니다.');
+    }
+
+    /* ============================================================
+       8. 포토카드 Canvas & 빗소리 Web Audio ASMR
+       ============================================================ */
+    function openPhotoCard(rawText) {
+      const clean = rawText.replace(/\[IMG:[^\]]+\]/gi, '').trim();
+      const dlgMatch = clean.match(/"([^"]{8,140})"/);
+      document.getElementById('cardQuoteIn').value = dlgMatch ? `"${dlgMatch[1]}"` : clean.slice(0, 120);
+      openModal('modalCard');
+      drawPhotoCard();
+    }
+
+    function drawPhotoCard() {
+      const tl = curTl();
+      const quote = document.getElementById('cardQuoteIn').value.trim() || '……누나.';
+      const c = document.createElement('canvas'); c.width = 900; c.height = 1120;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#121014'; ctx.fillRect(0, 0, 900, 1120);
+      ctx.strokeStyle = 'rgba(212,122,150,0.45)'; ctx.lineWidth = 3; ctx.strokeRect(36, 36, 828, 1048);
+
+      const finishDraw = () => {
+        ctx.fillStyle = '#d47a96'; ctx.font = '600 24px Menlo, monospace';
+        ctx.fillText(`ARCHIVE // HARUCHIYO   ${tl.sym} ${tl.label} ${tl.sub || ''}`, 76, 650);
+        ctx.fillStyle = '#f2eef4'; ctx.font = '500 34px "Apple SD Gothic Neo", sans-serif';
+        const words = quote.split('');
+        let line = '', y = 725;
+        for (let i = 0; i < words.length; i++) {
+          const test = line + words[i];
+          if (ctx.measureText(test).width > 740 || words[i] === '\n') {
+            ctx.fillText(line.replace('\n',''), 76, y);
+            line = words[i] === '\n' ? '' : words[i];
+            y += 52;
+            if (y > 990) break;
+          } else line = test;
+        }
+        if (line && y <= 995) ctx.fillText(line, 76, y);
+        ctx.fillStyle = '#7e7382'; ctx.font = '500 20px Menlo, monospace';
+        ctx.fillText(`HISUI (${state.krName}) × HARUCHIYO`, 76, 1045);
+        const url = c.toDataURL('image/png');
+        document.getElementById('cardPreview').src = url;
+        document.getElementById('cardDownload').href = url;
+      };
+
+      const pic = imgCache[`avatar_sanzu_${tl.id}`];
+      if (pic) {
+        const im = new Image();
+        im.onload = () => {
+          const s = Math.min(im.width, im.height);
+          ctx.drawImage(im, (im.width-s)/2, (im.height-s)/2, s, s, 76, 76, 748, 520);
+          const g = ctx.createLinearGradient(0, 420, 0, 600);
+          g.addColorStop(0, 'rgba(18,16,20,0)'); g.addColorStop(1, '#121014');
+          ctx.fillStyle = g; ctx.fillRect(76, 420, 748, 180);
+          finishDraw();
+        };
+        im.src = pic;
+      } else {
+        const g = ctx.createLinearGradient(76, 76, 824, 596);
+        g.addColorStop(0, '#2a1c26'); g.addColorStop(1, '#15121a');
+        ctx.fillStyle = g; ctx.fillRect(76, 76, 748, 520);
+        ctx.fillStyle = 'rgba(212,122,150,0.28)'; ctx.font = '700 120px serif'; ctx.fillText('春', 390, 380);
+        finishDraw();
+      }
+    }
+
+    // Pure Web Audio API gentle rain / retro ambience
+    let rainCtx = null, rainOn = false;
+    function toggleRain() {
+      const btn = document.getElementById('btnRain');
+      if (rainOn) {
+        if (rainCtx) { rainCtx.close(); rainCtx = null; }
+        rainOn = false; btn.classList.remove('active'); showToast('빗소리 꺼짐'); return;
+      }
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        rainCtx = new AC();
+        const bufSize = rainCtx.sampleRate * 2;
+        const buf = rainCtx.createBuffer(1, bufSize, rainCtx.sampleRate);
+        const data = buf.getChannelData(0);
+        let last = 0;
+        for (let i = 0; i < bufSize; i++) {
+          const white = Math.random() * 2 - 1;
+          data[i] = (last + 0.02 * white) / 1.02; last = data[i]; data[i] *= 2.8;
+        }
+        const src = rainCtx.createBufferSource(); src.buffer = buf; src.loop = true;
+        const flt = rainCtx.createBiquadFilter(); flt.type = 'lowpass'; flt.frequency.value = 650;
+        const gain = rainCtx.createGain(); gain.gain.value = 0.08;
+        src.connect(flt); flt.connect(gain); gain.connect(rainCtx.destination); src.start();
+        rainOn = true; btn.classList.add('active'); showToast('♪ 은은한 빗소리 켜짐');
+      } catch { showToast('오디오를 켤 수 없어요.'); }
+    }
+
+    /* ============================================================
+       9. 사진 관리 / 일기장 / 음성사서함 / 모달 UI
+       ============================================================ */
+    let uploadKey = null;
+    function pickPhoto(k) { uploadKey = k; const fi = document.getElementById('photoFileIn'); fi.value = ''; fi.click(); }
+    document.getElementById('photoFileIn').addEventListener('change', async e => {
+      const f = e.target.files?.[0]; if (!f || !uploadKey) return;
+      const k = uploadKey; uploadKey = null;
+      showToast('사진 저장 중…');
+      const d = await compressFile(f); await putImg(k, d);
+      renderPhotoModal(); renderHeader(); renderChat(false); renderMessenger(false);
+      showToast('사진이 등록되었어요!');
+    });
+
+    function renderPhotoModal() {
+      const tl = curTl();
+      document.getElementById('photoModalTitle').textContent = `▣ 사진 관리 (${tl.sym} ${tl.label} ${tl.sub || ''})`;
+      const core = [
+        { key: `avatar_sanzu_${tl.id}`, tag: '산즈 프사', desc: '이 시간선의 산즈 프로필 사진' },
+        { key: `avatar_user_${tl.id}`, tag: `${state.jpName} 프사`, desc: '이 시간선의 내 캐릭터 사진' },
+        { key: `msgbg_${tl.id}`, tag: '메시지 배경 (선택)', desc: '비워두면 시대별 기본 레트로 배경 사용' }
+      ];
+      const coreBox = document.getElementById('corePhotoGrid'); coreBox.innerHTML = '';
+      core.forEach(c => {
+        const has = Boolean(imgCache[c.key]);
+        const card = document.createElement('div'); card.className = 'p-card';
+        card.innerHTML = `<div class="p-thumb" data-up="${c.key}">${has ? `<img src="${imgCache[c.key]}" /><span class="p-ok">등록</span>` : '+ 선택'}</div>
+          <div class="p-meta"><div class="p-tag">${escapeHtml(c.tag)}</div><div class="p-desc">${escapeHtml(c.desc)}</div>
+          <div class="p-btns"><button data-up="${c.key}">${has ? '변경' : '올리기'}</button>${has ? `<button data-rm="${c.key}" style="flex:0 0 30px;color:#f87171;">✕</button>` : ''}</div></div>`;
+        coreBox.appendChild(card);
+      });
+
+      const exprBox = document.getElementById('exprPhotoGrid'); exprBox.innerHTML = '';
+      (tl.exprMeta || []).forEach((em, idx) => {
+        const k = `expr_${tl.id}__${em.tag}`;
+        const has = Boolean(imgCache[k]);
+        const card = document.createElement('div'); card.className = 'p-card';
+        card.innerHTML = `<div class="p-thumb" data-up="${escapeHtml(k)}">${has ? `<img src="${imgCache[k]}" /><span class="p-ok">등록</span>` : '+ 선택'}</div>
+          <div class="p-meta"><div class="p-tag">${escapeHtml(em.tag)}</div><div class="p-desc">${escapeHtml(em.desc)}</div>
+          <div class="p-btns"><button data-up="${escapeHtml(k)}">${has ? '변경' : '올리기'}</button><button data-delexpr="${idx}" style="flex:0 0 30px;color:#f87171;">✕</button></div></div>`;
+        exprBox.appendChild(card);
+      });
+    }
+
+    function renderDiaryModal() {
+      const tl = curTl();
+      (tl.diaries || []).forEach(d => d.unread = false);
+      saveState(); renderHeader();
+      const box = document.getElementById('diaryList'); box.innerHTML = '';
+      if (!tl.diaries?.length) { box.innerHTML = `<div class="hint">아직 기록된 비밀 일기가 없습니다.</div>`; return; }
+      tl.diaries.forEach(d => {
+        const el = document.createElement('div'); el.className = 'diary-entry';
+        el.innerHTML = `<h4><span>❖ ${escapeHtml(d.title)}</span><small style="color:var(--dim);font-weight:400;">${escapeHtml(d.date)}</small></h4><p>${escapeHtml(d.text)}</p>`;
+        box.appendChild(el);
+      });
+    }
+
+    function renderVmModal(autoPlayId = null) {
+      const tl = curTl();
+      const box = document.getElementById('vmList'); box.innerHTML = '';
+      if (!tl.voicemails?.length) { box.innerHTML = `<div class="hint">수신된 음성메시지가 없습니다.</div>`; return; }
+      tl.voicemails.forEach(vm => {
+        const el = document.createElement('div'); el.className = 'vm-card';
+        el.innerHTML = `<div class="vm-head"><span>℡ 부재중 · ${escapeHtml(vm.time)} (${escapeHtml(vm.dur)})</span><button class="pill" data-playvm="${vm.id}">▶ 재생</button></div>
+          <div class="vm-text" id="vm-txt-${vm.id}">${autoPlayId === vm.id ? '' : escapeHtml(vm.text)}</div>`;
+        box.appendChild(el);
+      });
+      if (autoPlayId) playVmTyping(autoPlayId);
+    }
+
+    function playVmTyping(id) {
+      const tl = curTl();
+      const vm = (tl.voicemails || []).find(v => v.id === id); if (!vm) return;
+      const el = document.getElementById(`vm-txt-${id}`); if (!el) return;
+      el.textContent = '';
+      let i = 0;
+      const iv = setInterval(() => {
+        el.textContent += vm.text[i++] || '';
+        if (i >= vm.text.length) clearInterval(iv);
+      }, 34);
+    }
+
+    /* ============================================================
+       10. 이벤트 바인딩 & 초기화
+       ============================================================ */
+    let editIdx = -1, toastT = null;
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    function openDrawer() { renderDrawer(); document.getElementById('drawerBg').classList.add('open'); document.getElementById('drawer').classList.add('open'); }
+    function closeDrawer() { document.getElementById('drawerBg').classList.remove('open'); document.getElementById('drawer').classList.remove('open'); }
+    function showToast(m) { const el = document.getElementById('toast'); el.textContent = m; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2600); }
+
+    function switchTab(tab) {
+      state.activeTab = tab; saveState();
+      document.querySelectorAll('.mode-tab').forEach(b => b.classList.toggle('active', b.getAttribute('data-tab') === tab));
+      document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === `view-${tab}`));
+      if (tab === 'msg') renderMessenger(true);
+      if (tab === 'episode') renderEpisodes();
+    }
+
+    function openSettings() {
+      const tl = curTl();
+      document.getElementById('setGeminiKey').value = state.geminiKey || '';
+      document.getElementById('setOrKey').value = state.openRouterKey || '';
+      document.getElementById('setCustomModel').value = state.customModel || '';
+      document.getElementById('setKrName').value = state.krName || '유희수';
+      document.getElementById('setJpName').value = state.jpName || '히스이';
+      document.getElementById('setHonorific').value = state.honorific || '누나';
+      document.getElementById('setAdultPersona').value = state.adultPersona || '';
+      document.getElementById('setCameo').value = state.cameo || 'on';
+      document.getElementById('setTlMemory').value = tl.lockedMemory || '';
+      openModal('modalSettings');
+    }
+
+    document.querySelectorAll('.mode-tab').forEach(b => b.onclick = () => switchTab(b.getAttribute('data-tab')));
+    ['quickModelChat', 'quickModelEp', 'quickModelMsg'].forEach(id => {
+      document.getElementById(id).onchange = e => {
+        state.model = e.target.value; saveState(); syncModelDropdowns();
+        showToast(`모델 변경: ${state.model}`);
+      };
+    });
+
+    document.getElementById('btnMenu').onclick = openDrawer;
+    document.getElementById('drawerBg').onclick = closeDrawer;
+    document.getElementById('btnRain').onclick = toggleRain;
+    document.getElementById('btnDiary').onclick = () => { renderDiaryModal(); openModal('modalDiary'); };
+    document.getElementById('btnPhotos').onclick = () => { renderPhotoModal(); openModal('modalPhotos'); };
+    document.getElementById('headerAvatar').onclick = () => { renderPhotoModal(); openModal('modalPhotos'); };
+    document.getElementById('btnSettings').onclick = openSettings;
+    document.getElementById('btnBarKey').onclick = openSettings;
+    document.getElementById('btnFetchModels').onclick = fetchAvailableGeminiModels;
+    document.getElementById('btnChatSend').onclick = () => sendChat();
+    document.getElementById('btnGenEp').onclick = generateEpisode;
+    document.getElementById('btnIdea').onclick = suggestEpisodeIdea;
+    document.getElementById('btnMsgSend').onclick = () => sendMessenger(false);
+    document.getElementById('btnFirstMsg').onclick = () => sendMessenger(true);
+    document.getElementById('btnVoicemail').onclick = () => { renderVmModal(); openModal('modalVm'); };
+    document.getElementById('btnNewVm').onclick = generateVoicemail;
+    document.getElementById('btnManualDiary').onclick = generateManualDiary;
+    document.getElementById('btnRenderCard').onclick = drawPhotoCard;
+    document.getElementById('btnLockMemory').onclick = () => { closeDrawer(); lockCurrentMemory(); };
+
+    document.getElementById('btnMsgRegen').onclick = async () => {
+      const tl = curTl(); if (busy || !tl.messages.length) return;
+      if (tl.messages[tl.messages.length - 1].role === 'model') tl.messages.pop();
+      saveState(); renderMessenger(true); await replyMessenger(tl.messages.length === 0);
+    };
+    document.getElementById('btnMsgUndo').onclick = () => {
+      const tl = curTl(); if (busy || !tl.messages.length) return;
+      if (tl.messages[tl.messages.length - 1].role === 'model') tl.messages.pop();
+      if (tl.messages.length && tl.messages[tl.messages.length - 1].role === 'user') {
+        document.getElementById('msgInput').value = tl.messages.pop().bubbles.join('\n');
+      }
+      saveState(); renderMessenger(true); showToast('메시지를 되돌렸어요.');
+    };
+
+    document.getElementById('btnSkip').onclick = () => {
+      const when = prompt('어느 시점으로 넘길까요? (예: 다음 날 밤 비가 내릴 때 / 일주일 뒤)', '며칠 뒤 비가 내리는 밤');
+      if (when?.trim()) sendChat(`*시간이 흘러, ${when.trim()}.*`);
+    };
+    document.getElementById('btnStyleCycle').onclick = () => {
+      const order = ['dry', 'emotional', 'dialogue'];
+      state.stylePreset = order[(order.indexOf(state.stylePreset) + 1) % order.length];
+      saveState(); renderHeader(); showToast(`문체 변경: ${document.getElementById('btnStyleCycle').textContent}`);
+    };
+    document.getElementById('btnStar').onclick = () => {
+      const ta = document.getElementById('chatInput'); const s = ta.selectionStart, e = ta.selectionEnd;
+      ta.value = ta.value.slice(0, s) + '**' + ta.value.slice(e); ta.focus(); ta.setSelectionRange(s + 1, s + 1);
+    };
+    document.getElementById('chatInput').addEventListener('input', e => { e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 115) + 'px'; });
+
+    document.getElementById('btnForkTl').onclick = () => {
+      const cur = curTl();
+      const sub = prompt('새 갈림길 IF 이름 (짧게):', `${cur.sub || 'IF'} 2`);
+      if (!sub) return;
+      const copy = JSON.parse(JSON.stringify(cur));
+      copy.id = 'fork_' + Date.now(); copy.group = 'branch'; copy.sym = '✧'; copy.sub = sub.trim();
+      state.timelines.push(copy); state.activeTl = copy.id;
+      saveState(); closeDrawer(); renderAll(); showToast('현재 대화 시점으로 갈림길 방을 복사했어요!');
+    };
+
+    document.getElementById('btnAddTl').onclick = () => {
+      const yr = prompt('새 시간선 연도 (예: 2010 ─):', '2012 ─'); if (!yr) return;
+      const sub = prompt('짧은 구분 태그 (비워도 됨):', 'IF') || '';
+      const lore = prompt('이 시간선의 산즈·배경 설정을 짧게 적어주세요:', '새로운 분기 시간선') || '새로운 시간선';
+      const era = Number(yr.match(/\d{4}/)?.[0] || 2015) < 2012 ? 'garakei' : 'line';
+      const nt = {
+        id: 'tl_' + Date.now(), sym: '✧', label: yr.trim(), sub: sub.trim(), era, group: 'branch',
+        parents: [curTl().id], lore, lineStatus: '...', chat: [], episodes: [], messages: [], voicemails: [], diaries: [],
+        exprMeta: DEFAULT_EXPRS.map(x => ({ ...x })), lockedMemory: ''
+      };
+      state.timelines.push(nt); state.activeTl = nt.id;
+      saveState(); closeDrawer(); renderAll(); showToast('새 시간선이 추가되었어요!');
+    };
+
+    document.getElementById('btnSaveSettings').onclick = () => {
+      state.geminiKey = document.getElementById('setGeminiKey').value.trim();
+      state.openRouterKey = document.getElementById('setOrKey').value.trim();
+      state.customModel = document.getElementById('setCustomModel').value.trim();
+      if (state.customModel) state.model = state.customModel;
+      state.krName = document.getElementById('setKrName').value.trim() || '유희수';
+      state.jpName = document.getElementById('setJpName').value.trim() || '히스이';
+      state.honorific = document.getElementById('setHonorific').value.trim() || '누나';
+      state.adultPersona = document.getElementById('setAdultPersona').value.trim();
+      state.cameo = document.getElementById('setCameo').value;
+      curTl().lockedMemory = document.getElementById('setTlMemory').value.trim();
+      saveState(); renderAll(); closeModal('modalSettings'); showToast('설정이 저장되었어요.');
+    };
+
+    document.getElementById('btnResetCurTl').onclick = () => {
+      if (!confirm('현재 시간선의 챗봇 대화를 초기화할까요? (사진과 다른 시간선은 유지됩니다)')) return;
+      const tl = curTl();
+      if (tl.id === '2000') tl.chat = makeDefaultTimelines()[0].chat;
+      else tl.chat = [];
+      saveState(); renderChat(true); closeModal('modalSettings'); showToast('현재 시간선이 초기화되었습니다.');
+    };
+
+    document.getElementById('btnAddExpr').onclick = () => {
+      const tl = curTl();
+      const tag = document.getElementById('newExprTag').value.trim();
+      const desc = document.getElementById('newExprDesc').value.trim() || `${tag} 표정일 때`;
+      if (!tag) { showToast('키워드를 입력해 주세요!'); return; }
+      tl.exprMeta.unshift({ tag, desc }); saveState();
+      document.getElementById('newExprTag').value = ''; document.getElementById('newExprDesc').value = '';
+      renderPhotoModal(); showToast(`'${tag}' 칸이 추가되었어요!`);
+    };
+
+    document.getElementById('btnEditSave').onclick = () => {
+      const tl = curTl();
+      if (editIdx >= 0 && tl.chat[editIdx]) { tl.chat[editIdx].text = document.getElementById('editArea').value; saveState(); renderChat(false); closeModal('modalEdit'); }
+    };
+
+    document.getElementById('btnExport').onclick = () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+      a.download = `haruchiyo_archive_${new Date().toISOString().slice(0,10)}.json`; a.click();
+    };
+    document.getElementById('btnImport').onclick = () => document.getElementById('importFileIn').click();
+    document.getElementById('importFileIn').addEventListener('change', e => {
+      const f = e.target.files?.[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = ev => {
+        try {
+          const d = JSON.parse(ev.target.result);
+          if (Array.isArray(d.timelines)) { state = { ...state, ...d }; saveState(); renderAll(); closeModal('modalSettings'); showToast('전체 백업을 불러왔어요!'); }
+        } catch { showToast('올바른 백업 파일이 아니에요.'); }
+      };
+      r.readAsText(f);
+    });
+
+    document.addEventListener('click', async e => {
+      const cl = e.target.getAttribute?.('data-close'); if (cl) { closeModal(cl); return; }
+      if (e.target.classList?.contains('modal-bg')) { e.target.classList.remove('open'); return; }
+      if (e.target.tagName === 'IMG' && e.target.getAttribute('data-zoom') === '1') {
+        document.getElementById('lightboxImg').src = e.target.src; document.getElementById('lightbox').classList.add('open'); return;
+      }
+      if (e.target.hasAttribute?.('data-mind-btn')) {
+        e.target.nextElementSibling?.classList.toggle('open'); return;
+      }
+      const up = e.target.closest?.('[data-up]'); if (up) { pickPhoto(up.getAttribute('data-up')); return; }
+      const rm = e.target.closest?.('[data-rm]');
+      if (rm) { await delImg(rm.getAttribute('data-rm')); renderPhotoModal(); renderHeader(); renderMessenger(false); showToast('사진을 비웠어요.'); return; }
+      const de = e.target.closest?.('[data-delexpr]');
+      if (de) {
+        const tl = curTl(); const i = Number(de.getAttribute('data-delexpr'));
+        const tag = tl.exprMeta[i]?.tag;
+        if (tag) await delImg(`expr_${tl.id}__${tag}`);
+        tl.exprMeta.splice(i, 1); saveState(); renderPhotoModal(); return;
+      }
+      const pvm = e.target.closest?.('[data-playvm]');
+      if (pvm) { playVmTyping(Number(pvm.getAttribute('data-playvm'))); return; }
+
+      const actBtn = e.target.closest?.('[data-act]');
+      if (actBtn) {
+        const act = actBtn.getAttribute('data-act'); const tl = curTl();
+        if (act === 'card') openPhotoCard(tl.chat[Number(actBtn.getAttribute('data-idx'))]?.text || '');
+        else if (act === 'edit') { editIdx = Number(actBtn.getAttribute('data-idx')); document.getElementById('editArea').value = tl.chat[editIdx]?.text || ''; openModal('modalEdit'); }
+        else if (act === 'regen') {
+          if (busy || !tl.chat.length) return;
+          if (tl.chat.length === 1 && tl.id !== '2000') { tl.chat = []; await generateOpening(); return; }
+          if (tl.chat[tl.chat.length - 1].role === 'model') tl.chat.pop();
+          saveState(); renderChat(true); await replyChat();
+        } else if (act === 'undo') {
+          if (busy || tl.chat.length < 2) return;
+          if (tl.chat[tl.chat.length - 1].role === 'model') tl.chat.pop();
+          if (tl.chat.length > 1 && tl.chat[tl.chat.length - 1].role === 'user') document.getElementById('chatInput').value = tl.chat.pop().text;
+          saveState(); renderChat(true);
+        }
+      }
+    });
+    document.getElementById('lightbox').onclick = () => document.getElementById('lightbox').classList.remove('open');
+
+    (async function init() {
+      loadState(); await openDB(); await loadAllImgs();
+      switchTab(state.activeTab || 'chat');
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
